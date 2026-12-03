@@ -12,6 +12,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/products.page').then((module) => module.ProductsPage),
   },
   {
+    path: 'catalog',
+    canActivate: [authenticatedGuard, roleGuard],
+    data: { roles: ['ADMIN'] },
+    loadComponent: () => import('./pages/catalog.page').then((module) => module.CatalogPage),
+  },
+  {
     path: 'movements',
     canActivate: [authenticatedGuard, roleGuard],
     data: { roles: ['ADMIN', 'OPERADOR'] },

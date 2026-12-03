@@ -158,12 +158,6 @@ public final class StockMovement {
                 if (adjustmentDirection == null || destinationWarehouseId != null) {
                     throw new InvalidMovementException("Ajuste exige direção e apenas um depósito");
                 }
-                if (adjustmentDirection == AdjustmentDirection.INCREASE && unitCost == null) {
-                    throw new InvalidMovementException("Ajuste de entrada exige custo unitário");
-                }
-                if (adjustmentDirection == AdjustmentDirection.DECREASE && unitCost != null) {
-                    throw new InvalidMovementException("Ajuste de saída não aceita custo informado");
-                }
             }
             case TRANSFER -> {
                 if (destinationWarehouseId == null || sourceWarehouseId.equals(destinationWarehouseId)

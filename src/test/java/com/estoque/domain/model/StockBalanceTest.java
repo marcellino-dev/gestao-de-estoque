@@ -67,7 +67,7 @@ class StockBalanceTest {
                 NOW,
                 "operador",
                 " ",
-                Money.of("1.00")));
+                null));
     }
 
     @Test
@@ -82,12 +82,12 @@ class StockBalanceTest {
                 NOW,
                 "operador",
                 "Contagem de inventário",
-                Money.of("4.00"));
+                null);
 
         StockBalance adjusted = balance.apply(product, adjustment);
 
         assertEquals(0, adjusted.quantity().value().compareTo(new BigDecimal("4")));
-        assertEquals(new BigDecimal("3.00"), adjusted.averageUnitCost().amount());
+        assertEquals(new BigDecimal("2.00"), adjusted.averageUnitCost().amount());
     }
 
     @Test

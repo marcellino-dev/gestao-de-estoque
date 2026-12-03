@@ -4,6 +4,7 @@ import com.estoque.application.port.in.ListReplenishmentProductsUseCase;
 import com.estoque.application.port.out.ProductRepository;
 import com.estoque.application.port.out.StockBalanceRepository;
 import com.estoque.domain.model.Product;
+import com.estoque.domain.model.ReplenishmentItem;
 import com.estoque.domain.service.InventorySummaryService;
 
 import java.util.List;
@@ -25,9 +26,9 @@ public class ListReplenishmentProductsService implements ListReplenishmentProduc
     }
 
     @Override
-    public List<Product> execute() {
+    public List<ReplenishmentItem> execute() {
         List<Product> products = productRepository.findAll();
-        return inventorySummaryService.productsBelowMinimum(
+        return inventorySummaryService.replenishmentItems(
                 products, stockBalanceRepository.findAll());
     }
 }

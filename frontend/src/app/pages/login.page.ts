@@ -1,8 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { apiErrorMessage } from '../core/api-error';
 import { AuthService } from '../core/auth.service';
+import { TestLoginCredentials } from '../core/api.models';
+import { InventoryApiService } from '../core/inventory-api.service';
 
 @Component({
   standalone: true,
@@ -18,25 +20,27 @@ import { AuthService } from '../core/auth.service';
       <form class="card login-card" (ngSubmit)="submit()">
         <h2>Entrar</h2>
         <p class="muted">Use suas credenciais de acesso.</p>
-        <div class="test-logins" aria-label="Acessos de teste">
-          <span>Acesso rápido de teste</span>
-          <button
-            class="button button-quiet"
-            type="button"
-            [disabled]="loading"
-            (click)="loginAs('ADMIN')"
-          >
-            Entrar como ADMIN
-          </button>
-          <button
-            class="button button-quiet"
-            type="button"
-            [disabled]="loading"
-            (click)="loginAs('OPERADOR')"
-          >
-            Entrar como OPERADOR
-          </button>
-        </div>
+        @if (testCredentials()) {
+          <div class="test-logins" aria-label="Acessos de teste">
+            <span>Acesso rápido de desenvolvimento</span>
+            <button
+              class="button button-quiet"
+              type="button"
+              [disabled]="loading"
+              (click)="loginAs('ADMIN')"
+            >
+              Entrar como ADMIN
+            </button>
+            <button
+              class="button button-quiet"
+              type="button"
+              [disabled]="loading"
+              (click)="loginAs('OPERADOR')"
+            >
+              Entrar como OPERADOR
+            </button>
+          </div>
+        }
         @if (error) {
           <div class="notice notice-error" role="alert">{{ error }}</div>
         }
@@ -136,24 +140,33 @@ import { AuthService } from '../core/auth.service';
     }
   `,
 })
-export class LoginPage {
+export class LoginPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly api = inject(InventoryApiService);
 
+  readonly testCredentials = signal<TestLoginCredentials | null>(null);
   username = '';
   password = '';
   error = '';
   loading = false;
+
+  ngOnInit(): void {
+    this.api.testLoginCredentials().subscribe({
+      next: (credentials) => this.testCredentials.set(credentials),
+      error: () => this.testCredentials.set(null),
+    });
+  }
 
   submit(): void {
     this.authenticate(this.username, this.password);
   }
 
   loginAs(role: 'ADMIN' | 'OPERADOR'): void {
-    const credentials =
-      role === 'ADMIN'
-        ? { username: 'admin', password: 'admin123' }
-        : { username: 'operador', password: 'operador123' };
+    const credentials = role === 'ADMIN'
+      ? this.testCredentials()?.admin
+      : this.testCredentials()?.operator;
+    if (!credentials) return;
     this.authenticate(credentials.username, credentials.password);
   }
 

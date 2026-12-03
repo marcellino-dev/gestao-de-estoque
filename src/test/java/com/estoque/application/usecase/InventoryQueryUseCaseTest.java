@@ -13,6 +13,7 @@ import com.estoque.application.port.out.WarehouseRepository;
 import com.estoque.domain.model.Money;
 import com.estoque.domain.model.Product;
 import com.estoque.domain.model.Quantity;
+import com.estoque.domain.model.ReplenishmentItem;
 import com.estoque.domain.model.Sku;
 import com.estoque.domain.model.StockBalance;
 import com.estoque.domain.model.StockMovement;
@@ -49,7 +50,7 @@ class InventoryQueryUseCaseTest {
     void deveRetornarSaldoZeroQuandoProdutoEDepositoExistemSemMovimentacoes() {
         when(productRepository.findBySku(SKU)).thenReturn(Optional.of(product));
         when(warehouseRepository.findById(WAREHOUSE_ID))
-                .thenReturn(Optional.of(new Warehouse(WAREHOUSE_ID, "Loja", "Endereço")));
+                .thenReturn(Optional.of(new Warehouse(WAREHOUSE_ID, "WH-01", "Loja", "Endereço")));
         when(stockBalanceRepository.findBySkuAndWarehouse(SKU, WAREHOUSE_ID))
                 .thenReturn(Optional.empty());
 
@@ -83,7 +84,7 @@ class InventoryQueryUseCaseTest {
         PageResult<StockMovement> expected = new PageResult<>(List.of(), 1, 10, 0);
         when(productRepository.findBySku(SKU)).thenReturn(Optional.of(product));
         when(warehouseRepository.findById(WAREHOUSE_ID))
-                .thenReturn(Optional.of(new Warehouse(WAREHOUSE_ID, "Loja", "Endereço")));
+                .thenReturn(Optional.of(new Warehouse(WAREHOUSE_ID, "WH-01", "Loja", "Endereço")));
         when(stockMovementRepository.findPage(any(MovementFilter.class), any(PageRequest.class)))
                 .thenReturn(expected);
 
@@ -109,12 +110,15 @@ class InventoryQueryUseCaseTest {
                 new StockBalance(SKU, WAREHOUSE_ID, Quantity.of("2"), Money.of("1")),
                 new StockBalance(SKU, secondWarehouseId, Quantity.of("2"), Money.of("1"))));
 
-        List<Product> products = new ListReplenishmentProductsService(
+        List<ReplenishmentItem> products = new ListReplenishmentProductsService(
                 productRepository,
                 stockBalanceRepository,
                 new InventorySummaryService()).execute();
 
-        assertEquals(List.of(product), products);
+        assertEquals(1, products.size());
+        assertEquals(product, products.getFirst().product());
+        assertEquals(Quantity.of("4"), products.getFirst().currentStock());
+        assertEquals(Quantity.of("1"), products.getFirst().shortage());
     }
 
     @Test

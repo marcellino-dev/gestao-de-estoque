@@ -1,6 +1,8 @@
 package com.estoque.adapters.in.rest.dto;
 
 import com.estoque.domain.model.StockMovement;
+import com.estoque.domain.model.ReplenishmentItem;
+import com.estoque.domain.model.Product;
 import com.estoque.domain.model.UnitOfMeasure;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -32,10 +34,13 @@ public final class ApiDtos {
             @NotNull @DecimalMin("0.0") @Digits(integer = 15, fraction = 4) BigDecimal minimumStock) {
     }
 
-    public record RegisterSupplierRequest(@NotBlank @Size(max = 160) String name) {
+    public record RegisterSupplierRequest(
+            @NotBlank @Size(max = 160) String name,
+            @NotBlank @Size(max = 18) String cnpj) {
     }
 
     public record RegisterWarehouseRequest(
+            @NotBlank @Size(max = 64) String code,
             @NotBlank @Size(max = 160) String name,
             @NotBlank @Size(max = 240) String location) {
     }
@@ -65,7 +70,6 @@ public final class ApiDtos {
             @NotNull @DecimalMin(value = "0.0", inclusive = false)
                     @Digits(integer = 15, fraction = 4) BigDecimal quantity,
             @NotNull StockMovement.AdjustmentDirection direction,
-            @DecimalMin("0.0") @Digits(integer = 15, fraction = 4) BigDecimal unitCost,
             @NotBlank @Size(max = 160) String responsible,
             @NotBlank @Size(max = 500) String reason) {
     }
@@ -90,10 +94,33 @@ public final class ApiDtos {
             boolean active) {
     }
 
-    public record SupplierResponse(UUID id, String name) {
+    public record SupplierResponse(UUID id, String name, String cnpj) {
     }
 
-    public record WarehouseResponse(UUID id, String name, String location) {
+    public record WarehouseResponse(UUID id, String code, String name, String location) {
+    }
+
+    public record ReplenishmentResponse(
+            UUID id,
+            String sku,
+            String name,
+            String category,
+            UnitOfMeasure unit,
+            BigDecimal currentStock,
+            BigDecimal minimumStock,
+            BigDecimal shortage) {
+        public static ReplenishmentResponse from(ReplenishmentItem item) {
+            Product product = item.product();
+            return new ReplenishmentResponse(
+                    product.id(),
+                    product.sku().value(),
+                    product.name(),
+                    product.category(),
+                    product.unit(),
+                    item.currentStock().value(),
+                    product.minimumStock().value(),
+                    item.shortage().value());
+        }
     }
 
     public record StockMovementResponse(

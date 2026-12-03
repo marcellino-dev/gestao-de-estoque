@@ -7,6 +7,9 @@ import com.estoque.application.port.in.GetMovementStatementUseCase;
 import com.estoque.application.port.in.GetStockBalanceUseCase;
 import com.estoque.application.port.in.ListProductsUseCase;
 import com.estoque.application.port.in.ListReplenishmentProductsUseCase;
+import com.estoque.application.port.in.ListSuppliersUseCase;
+import com.estoque.application.port.in.ListWarehousesUseCase;
+import com.estoque.application.port.in.ListStockBalancesUseCase;
 import com.estoque.application.port.in.RegisterInventoryAdjustmentUseCase;
 import com.estoque.application.port.in.RegisterProductUseCase;
 import com.estoque.application.port.in.RegisterStockEntryUseCase;
@@ -20,11 +23,14 @@ import com.estoque.application.port.in.UpdateProductUseCase;
 import com.estoque.application.port.out.PageResult;
 import com.estoque.domain.exception.InsufficientStockException;
 import com.estoque.domain.model.Money;
+import com.estoque.domain.model.Cnpj;
 import com.estoque.domain.model.Product;
 import com.estoque.domain.model.Quantity;
 import com.estoque.domain.model.Sku;
 import com.estoque.domain.model.StockMovement;
 import com.estoque.domain.model.UnitOfMeasure;
+import com.estoque.domain.model.Supplier;
+import com.estoque.domain.model.Warehouse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -86,6 +92,15 @@ class RestApiTest {
 
     @MockitoBean
     private ListReplenishmentProductsUseCase listReplenishmentProducts;
+
+    @MockitoBean
+    private ListSuppliersUseCase listSuppliers;
+
+    @MockitoBean
+    private ListWarehousesUseCase listWarehouses;
+
+    @MockitoBean
+    private ListStockBalancesUseCase listStockBalances;
 
     @MockitoBean
     private RegisterSupplierUseCase registerSupplier;
@@ -152,6 +167,55 @@ class RestApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].sku").value("SKU-1"))
                 .andExpect(jsonPath("$[0].name").value("Café"));
+    }
+
+    @Test
+    void deveCadastrarFornecedorComCnpjValidadoNoDominio() throws Exception {
+        when(registerSupplier.execute(any())).thenAnswer(invocation -> {
+            var command = invocation.<com.estoque.application.port.in.RegisterSupplierUseCase.Command>getArgument(0);
+            return Supplier.create(command.name(), command.cnpj());
+        });
+
+        mockMvc.perform(post("/api/v1/suppliers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Fornecedor A",
+                                  "cnpj": "11.222.333/0001-81"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.cnpj").value("11222333000181"));
+    }
+
+    @Test
+    void deveRejeitarCnpjInvalidoNoCadastroDeFornecedor() throws Exception {
+        mockMvc.perform(post("/api/v1/suppliers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Fornecedor inválido",
+                                  "cnpj": "11.222.333/0001-80"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Requisição inválida"));
+    }
+
+    @Test
+    void deveListarDepositosComCodigoEFornecedorComCnpj() throws Exception {
+        when(listWarehouses.execute()).thenReturn(List.of(
+                Warehouse.create("WH-01", "Principal", "Loja")));
+        when(listSuppliers.execute()).thenReturn(List.of(
+                Supplier.create("Fornecedor A", new Cnpj("11.222.333/0001-81"))));
+
+        mockMvc.perform(get("/api/v1/warehouses"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].code").value("WH-01"))
+                .andExpect(jsonPath("$[0].name").value("Principal"));
+        mockMvc.perform(get("/api/v1/suppliers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].cnpj").value("11222333000181"));
     }
 
     @Test

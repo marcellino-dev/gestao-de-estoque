@@ -11,7 +11,17 @@ public record MovementFilter(
         UUID warehouseId,
         StockMovement.Type type,
         Instant occurredFrom,
-        Instant occurredTo) {
+        Instant occurredTo,
+        boolean oldestFirst) {
+
+    public MovementFilter(
+            Sku sku,
+            UUID warehouseId,
+            StockMovement.Type type,
+            Instant occurredFrom,
+            Instant occurredTo) {
+        this(sku, warehouseId, type, occurredFrom, occurredTo, false);
+    }
 
     public MovementFilter {
         if (occurredFrom != null && occurredTo != null && occurredFrom.isAfter(occurredTo)) {

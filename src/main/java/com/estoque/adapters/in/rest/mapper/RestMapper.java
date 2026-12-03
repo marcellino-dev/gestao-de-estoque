@@ -34,11 +34,15 @@ public final class RestMapper {
     }
 
     public static SupplierResponse toResponse(Supplier supplier) {
-        return new SupplierResponse(supplier.id(), supplier.name());
+        return new SupplierResponse(
+                supplier.id(),
+                supplier.name(),
+                supplier.cnpj() == null ? null : supplier.cnpj().value());
     }
 
     public static WarehouseResponse toResponse(Warehouse warehouse) {
-        return new WarehouseResponse(warehouse.id(), warehouse.name(), warehouse.location());
+        return new WarehouseResponse(
+                warehouse.id(), warehouse.code(), warehouse.name(), warehouse.location());
     }
 
     public static StockMovementResponse toResponse(StockMovement movement) {

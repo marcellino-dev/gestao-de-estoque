@@ -2,8 +2,16 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '../core/api-error';
-import { MovementFilters, MovementType, PageResponse, StockMovement } from '../core/api.models';
+import {
+  MovementFilters,
+  MovementType,
+  PageResponse,
+  Product,
+  StockMovement,
+  Warehouse,
+} from '../core/api.models';
 import { InventoryApiService } from '../core/inventory-api.service';
+import { forkJoin } from 'rxjs';
 
 @Component({
   standalone: true,
@@ -28,8 +36,13 @@ import { InventoryApiService } from '../core/inventory-api.service';
           <input id="sku" name="sku" [(ngModel)]="filters.sku" />
         </div>
         <div class="field">
-          <label for="warehouseId">Depósito (UUID)</label>
-          <input id="warehouseId" name="warehouseId" [(ngModel)]="filters.warehouseId" />
+          <label for="warehouseId">Depósito</label>
+          <select id="warehouseId" name="warehouseId" [(ngModel)]="filters.warehouseId">
+            <option value="">Todos os depósitos</option>
+            @for (warehouse of warehouses(); track warehouse.id) {
+              <option [value]="warehouse.id">{{ warehouse.code }} — {{ warehouse.name }}</option>
+            }
+          </select>
         </div>
         <div class="field">
           <label for="type">Tipo</label>
@@ -49,6 +62,13 @@ import { InventoryApiService } from '../core/inventory-api.service';
           <label for="to">Até</label>
           <input id="to" name="to" type="datetime-local" [(ngModel)]="filters.to" />
         </div>
+        <div class="field">
+          <label for="oldestFirst">Ordenação por data</label>
+          <select id="oldestFirst" name="oldestFirst" [(ngModel)]="filters.oldestFirst">
+            <option [ngValue]="false">Mais recentes primeiro</option>
+            <option [ngValue]="true">Mais antigas primeiro</option>
+          </select>
+        </div>
       </div>
       <div class="form-actions">
         <button class="button button-primary" type="submit">Aplicar filtros</button>
@@ -64,16 +84,16 @@ import { InventoryApiService } from '../core/inventory-api.service';
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Data</th><th>Tipo</th><th>SKU</th><th>Quantidade</th><th>Depósito</th><th>Responsável</th><th>Motivo</th></tr>
+              <tr><th>Data</th><th>Tipo</th><th>Produto</th><th>Quantidade</th><th>Depósito(s)</th><th>Responsável</th><th>Motivo</th></tr>
             </thead>
             <tbody>
               @for (movement of page().content; track movement.id) {
                 <tr>
                   <td>{{ movement.occurredAt | date: 'short' }}</td>
                   <td>{{ movement.type }}</td>
-                  <td><strong>{{ movement.sku }}</strong></td>
+                  <td><strong>{{ productName(movement.sku) }}</strong><br /><small>{{ movement.sku }}</small></td>
                   <td>{{ movement.quantity }}</td>
-                  <td>{{ movement.sourceWarehouseId }}</td>
+                  <td>{{ warehouseName(movement.sourceWarehouseId) }}@if (movement.destinationWarehouseId) { → {{ warehouseName(movement.destinationWarehouseId) }} }</td>
                   <td>{{ movement.responsible }}</td>
                   <td>{{ movement.reason }}</td>
                 </tr>
@@ -104,6 +124,8 @@ export class StatementPage implements OnInit {
 
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly products = signal<Product[]>([]);
+  readonly warehouses = signal<Warehouse[]>([]);
   readonly page = signal<PageResponse<StockMovement>>({
     content: [],
     page: 0,
@@ -118,10 +140,30 @@ export class StatementPage implements OnInit {
     type: '' as MovementType | '',
     from: '',
     to: '',
+    oldestFirst: false,
   };
 
   ngOnInit(): void {
-    this.search();
+    forkJoin({
+      products: this.api.listProducts(),
+      warehouses: this.api.listWarehouses(),
+    }).subscribe({
+      next: (data) => {
+        this.products.set(data.products);
+        this.warehouses.set(data.warehouses);
+        this.search();
+      },
+      error: (error: unknown) => this.error.set(apiErrorMessage(error)),
+    });
+  }
+
+  productName(sku: string): string {
+    return this.products().find((product) => product.sku === sku)?.name ?? sku;
+  }
+
+  warehouseName(id: string): string {
+    const warehouse = this.warehouses().find((item) => item.id === id);
+    return warehouse ? `${warehouse.code} — ${warehouse.name}` : id;
   }
 
   search(): void {
@@ -137,6 +179,7 @@ export class StatementPage implements OnInit {
       ...(this.filters.type ? { type: this.filters.type } : {}),
       ...(this.filters.from ? { occurredFrom: new Date(this.filters.from).toISOString() } : {}),
       ...(this.filters.to ? { occurredTo: new Date(this.filters.to).toISOString() } : {}),
+      oldestFirst: this.filters.oldestFirst,
     };
     this.fetchPage(filters);
   }

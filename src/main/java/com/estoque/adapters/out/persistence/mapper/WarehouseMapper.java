@@ -8,10 +8,11 @@ import org.springframework.stereotype.Component;
 public class WarehouseMapper {
 
     public Warehouse toDomain(WarehouseEntity entity) {
-        return new Warehouse(entity.getId(), entity.getName(), entity.getLocation());
+        return new Warehouse(entity.getId(), entity.getCode(), entity.getName(), entity.getLocation());
     }
 
     public WarehouseEntity toEntity(Warehouse warehouse) {
-        return new WarehouseEntity(warehouse.id(), warehouse.name(), warehouse.location());
+        return new WarehouseEntity(
+                warehouse.id(), warehouse.code(), warehouse.name(), warehouse.location());
     }
 }

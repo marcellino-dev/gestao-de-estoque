@@ -15,6 +15,7 @@ import com.estoque.application.port.out.StockMovementRepository;
 import com.estoque.domain.model.StockMovement;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Sort.Direction;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,7 +69,8 @@ public class StockMovementPersistenceAdapter implements StockMovementRepository 
                 org.springframework.data.domain.PageRequest.of(
                         pageRequest.page(),
                         pageRequest.size(),
-                        Sort.by(Sort.Direction.DESC, "occurredAt").and(Sort.by("id")));
+                        Sort.by(filter.oldestFirst() ? Direction.ASC : Direction.DESC, "occurredAt")
+                                .and(Sort.by(filter.oldestFirst() ? Direction.ASC : Direction.DESC, "id")));
         Page<StockMovementEntity> page = repository.search(
                 filter.sku() == null ? null : filter.sku().value(),
                 filter.warehouseId(),

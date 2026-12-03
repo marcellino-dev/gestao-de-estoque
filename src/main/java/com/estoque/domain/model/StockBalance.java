@@ -39,7 +39,7 @@ public record StockBalance(
             case ADJUSTMENT -> {
                 requireSourceWarehouse(movement);
                 if (movement.adjustmentDirection() == StockMovement.AdjustmentDirection.INCREASE) {
-                    yield add(movement.quantity(), movement.unitCost());
+                    yield add(movement.quantity(), averageUnitCost);
                 }
                 yield remove(movement.quantity());
             }

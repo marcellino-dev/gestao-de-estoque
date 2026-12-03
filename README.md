@@ -49,15 +49,15 @@ O domínio não depende de frameworks. Application não importa adapters ou infr
 
 Requisitos: Docker com Compose. Crie um `.env` na raiz (ele é ignorado pelo Git) com credenciais locais e uma chave JWT Base64 de pelo menos 32 bytes. Gere a chave, por exemplo, com `openssl rand -base64 32`.
 
-Para o ambiente local de demonstração, os atalhos da tela de login usam `admin` / `admin123` e `operador` / `operador123`. São credenciais públicas de teste, nunca as use em produção.
+No perfil `dev`, a tela de login carrega os atalhos de teste da própria API. As credenciais são lidas das variáveis de ambiente abaixo; mantenha os valores somente no `.env` local e nunca reutilize credenciais de desenvolvimento em produção.
 
 ```dotenv
 JWT_SECRET=<chave-base64-gerada>
 JWT_EXPIRATION_MS=3600000
-ADMIN_USERNAME=admin
-ADMIN_PASSWORD=admin123
-OPERATOR_USERNAME=operador
-OPERATOR_PASSWORD=operador123
+ADMIN_USERNAME=<usuario-admin-local>
+ADMIN_PASSWORD=<senha-admin-local>
+OPERATOR_USERNAME=<usuario-operador-local>
+OPERATOR_PASSWORD=<senha-operador-local>
 ```
 
 Suba PostgreSQL, API e frontend:
@@ -70,7 +70,9 @@ docker compose up --build
 - API: <http://localhost:8080/api/v1>
 - Swagger UI: <http://localhost:8080/swagger-ui/index.html>
 
-Os usuários são semeados com BCrypt somente quando o perfil `dev` está ativo. As credenciais vêm das variáveis de ambiente acima. Para encerrar, use `docker compose down`; os dados do PostgreSQL permanecem no volume `postgres_data`. As portas podem ser alteradas com `FRONTEND_PORT` e `APP_PORT`.
+Os usuários são semeados com BCrypt somente quando o perfil `dev` está ativo. Nesse mesmo perfil, o catálogo recebe um depósito, três fornecedores, dez produtos e estoque inicial para demonstração; essa carga não é executada em outros perfis. Entre como `ADMIN` para abrir **Cadastros** e criar/editar/ativar produtos, depósitos e fornecedores. `OPERADOR` consulta e registra movimentações permitidas, sem acesso ao cadastro. O formulário de movimentação busca produtos por SKU/nome e carrega os depósitos disponíveis, sem exigir UUID digitado.
+
+Por padrão, frontend, API e Swagger ficam nas portas `4200`, `8080` e `8080/swagger-ui/index.html`. Se o `.env` definir `FRONTEND_PORT=4201` e `APP_PORT=8081`, use `http://localhost:4201`, `http://localhost:8081/api/v1` e `http://localhost:8081/swagger-ui/index.html`. Para encerrar, use `docker compose down`; os dados do PostgreSQL permanecem no volume `postgres_data`.
 
 ## API principal
 
@@ -85,16 +87,19 @@ Todos os endpoints da API usam o prefixo `/api/v1`. Exceto login e documentaçã
 | `PATCH` | `/products/{productId}/activation` | ADMIN | Ativa ou inativa produto |
 | `GET` | `/products/replenishment` | ADMIN, OPERADOR | Lista produtos abaixo do mínimo |
 | `POST` | `/suppliers` | ADMIN | Cadastra fornecedor |
+| `GET` | `/suppliers` | ADMIN, OPERADOR | Lista fornecedores |
 | `POST` | `/warehouses` | ADMIN | Cadastra depósito |
+| `GET` | `/warehouses` | ADMIN, OPERADOR | Lista depósitos |
 | `POST` | `/stock-movements/entries` | ADMIN, OPERADOR | Registra entrada |
 | `POST` | `/stock-movements/exits` | ADMIN, OPERADOR | Registra saída |
 | `POST` | `/stock-movements/transfers` | ADMIN, OPERADOR | Transfere entre depósitos |
 | `POST` | `/stock-movements/adjustments` | ADMIN | Registra ajuste |
 | `GET` | `/stock-balances?sku=…&warehouseId=…` | ADMIN, OPERADOR | Consulta saldo |
+| `GET` | `/stock-balances/all` | ADMIN, OPERADOR | Lista saldos por produto e depósito |
 | `GET` | `/stock-movements` | ADMIN, OPERADOR | Extrato com filtros e paginação |
 | `GET` | `/inventory/value` | ADMIN, OPERADOR | Valor total do estoque |
 
-O extrato aceita `sku`, `warehouseId`, `type`, `occurredFrom`, `occurredTo`, `page` (base zero) e `size` (1–100). Erros da API seguem o formato RFC 7807 (`ProblemDetail`).
+O extrato aceita `sku`, `warehouseId`, `type`, `occurredFrom`, `occurredTo`, `oldestFirst`, `page` (base zero) e `size` (1–100). Erros da API seguem o formato RFC 7807 (`ProblemDetail`). A consulta de reposição informa saldo atual, estoque mínimo e quantidade faltante.
 
 ## Decisões de arquitetura
 

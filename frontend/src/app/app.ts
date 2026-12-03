@@ -16,4 +16,8 @@ export class App {
     this.auth.logout();
     void this.router.navigateByUrl('/login');
   }
+
+  isAdmin(): boolean {
+    return this.auth.hasAnyRole(['ADMIN']);
+  }
 }

@@ -7,6 +7,7 @@ import com.estoque.domain.model.Warehouse;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +26,12 @@ public class WarehousePersistenceAdapter implements WarehouseRepository {
     @Transactional(readOnly = true)
     public Optional<Warehouse> findById(UUID id) {
         return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Warehouse> findAll() {
+        return repository.findAll().stream().map(mapper::toDomain).toList();
     }
 
     @Override

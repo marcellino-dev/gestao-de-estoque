@@ -14,6 +14,9 @@ public class WarehouseEntity {
     @Id
     private UUID id;
 
+    @Column(nullable = false, unique = true, length = 64)
+    private String code;
+
     @Column(nullable = false, length = 160)
     private String name;
 
@@ -23,14 +26,19 @@ public class WarehouseEntity {
     protected WarehouseEntity() {
     }
 
-    public WarehouseEntity(UUID id, String name, String location) {
+    public WarehouseEntity(UUID id, String code, String name, String location) {
         this.id = id;
+        this.code = code;
         this.name = name;
         this.location = location;
     }
 
     public UUID getId() {
         return id;
+    }
+
+    public String getCode() {
+        return code;
     }
 
     public String getName() {

@@ -3,7 +3,7 @@ package com.estoque.domain.model;
 import java.util.Objects;
 import java.util.UUID;
 
-public record Supplier(UUID id, String name) {
+public record Supplier(UUID id, String name, Cnpj cnpj) {
 
     public Supplier {
         Objects.requireNonNull(id, "Identificador do fornecedor não pode ser nulo");
@@ -14,7 +14,7 @@ public record Supplier(UUID id, String name) {
         }
     }
 
-    public static Supplier create(String name) {
-        return new Supplier(UUID.randomUUID(), name);
+    public static Supplier create(String name, Cnpj cnpj) {
+        return new Supplier(UUID.randomUUID(), name, Objects.requireNonNull(cnpj));
     }
 }

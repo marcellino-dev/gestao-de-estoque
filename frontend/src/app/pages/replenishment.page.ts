@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { apiErrorMessage } from '../core/api-error';
-import { Product } from '../core/api.models';
+import { ReplenishmentProduct } from '../core/api.models';
 import { InventoryApiService } from '../core/inventory-api.service';
 
 @Component({
@@ -26,7 +26,7 @@ import { InventoryApiService } from '../core/inventory-api.service';
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>SKU</th><th>Produto</th><th>Categoria</th><th>Estoque mínimo</th><th>Alerta</th></tr>
+              <tr><th>SKU</th><th>Produto</th><th>Categoria</th><th>Saldo atual</th><th>Estoque mínimo</th><th>Faltante</th></tr>
             </thead>
             <tbody>
               @for (product of products(); track product.id) {
@@ -34,8 +34,9 @@ import { InventoryApiService } from '../core/inventory-api.service';
                   <td><strong>{{ product.sku }}</strong></td>
                   <td>{{ product.name }}</td>
                   <td>{{ product.category }}</td>
+                  <td>{{ product.currentStock }} {{ product.unit }}</td>
                   <td>{{ product.minimumStock }} {{ product.unit }}</td>
-                  <td><span class="badge badge-warning">Abaixo do mínimo</span></td>
+                  <td><span class="badge badge-warning">{{ product.shortage }} {{ product.unit }}</span></td>
                 </tr>
               }
             </tbody>
@@ -48,7 +49,7 @@ import { InventoryApiService } from '../core/inventory-api.service';
 export class ReplenishmentPage implements OnInit {
   private readonly api = inject(InventoryApiService);
 
-  readonly products = signal<Product[]>([]);
+  readonly products = signal<ReplenishmentProduct[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');
 

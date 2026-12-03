@@ -17,6 +17,6 @@ public class RegisterSupplierService implements RegisterSupplierUseCase {
     @Override
     public Supplier execute(Command command) {
         Objects.requireNonNull(command, "Comando não pode ser nulo");
-        return supplierRepository.save(Supplier.create(command.name()));
+        return supplierRepository.save(Supplier.create(command.name(), command.cnpj()));
     }
 }

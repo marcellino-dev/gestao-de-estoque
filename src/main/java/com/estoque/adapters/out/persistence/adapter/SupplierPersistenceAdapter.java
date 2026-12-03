@@ -7,6 +7,7 @@ import com.estoque.domain.model.Supplier;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 @Repository
 public class SupplierPersistenceAdapter implements SupplierRepository {
 
@@ -22,5 +23,11 @@ public class SupplierPersistenceAdapter implements SupplierRepository {
     @Transactional
     public Supplier save(Supplier supplier) {
         return mapper.toDomain(repository.save(mapper.toEntity(supplier)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Supplier> findAll() {
+        return repository.findAll().stream().map(mapper::toDomain).toList();
     }
 }

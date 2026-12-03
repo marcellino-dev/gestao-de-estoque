@@ -1,6 +1,7 @@
 package com.estoque.adapters.in.rest;
 
 import com.estoque.adapters.in.rest.dto.ApiDtos.ProductResponse;
+import com.estoque.adapters.in.rest.dto.ApiDtos.ReplenishmentResponse;
 import com.estoque.adapters.in.rest.dto.ApiDtos.RegisterProductRequest;
 import com.estoque.adapters.in.rest.dto.ApiDtos.UpdateProductRequest;
 import com.estoque.adapters.in.rest.mapper.RestMapper;
@@ -104,9 +105,9 @@ public class ProductController {
 
     @GetMapping("/replenishment")
     @Operation(summary = "Listar produtos abaixo do estoque mínimo")
-    public List<ProductResponse> replenishment() {
+    public List<ReplenishmentResponse> replenishment() {
         return listReplenishmentProducts.execute().stream()
-                .map(RestMapper::toResponse)
+                .map(ReplenishmentResponse::from)
                 .toList();
     }
 

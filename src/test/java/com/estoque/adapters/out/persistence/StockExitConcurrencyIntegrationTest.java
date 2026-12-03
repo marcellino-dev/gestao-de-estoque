@@ -90,7 +90,7 @@ class StockExitConcurrencyIntegrationTest {
         Product product = Product.create(
                 new Sku(skuValue), "Produto concorrente", "Categoria",
                 UnitOfMeasure.UNIT, Quantity.zero());
-        Warehouse warehouse = Warehouse.create("Depósito concorrente", "Loja");
+        Warehouse warehouse = Warehouse.create("WH-IT", "Depósito concorrente", "Loja");
         productRepository.save(product);
         warehouseRepository.save(warehouse);
         registerStockEntry.execute(new RegisterStockEntryUseCase.Command(

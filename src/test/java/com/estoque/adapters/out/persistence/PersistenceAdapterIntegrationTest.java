@@ -10,6 +10,7 @@ import com.estoque.application.port.out.SupplierRepository;
 import com.estoque.application.port.out.WarehouseRepository;
 import com.estoque.application.port.out.MovementFilter;
 import com.estoque.domain.model.Money;
+import com.estoque.domain.model.Cnpj;
 import com.estoque.domain.model.Product;
 import com.estoque.domain.model.Quantity;
 import com.estoque.domain.model.Sku;
@@ -38,7 +39,6 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @Testcontainers(disabledWithoutDocker = true)
@@ -92,8 +92,8 @@ class PersistenceAdapterIntegrationTest {
     void deveExecutarMigrationLimpaEValidarSchema() {
         flyway.validate();
 
-        assertEquals(2, flyway.info().applied().length);
-        assertEquals("2", flyway.info().current().getVersion().getVersion());
+        assertEquals(3, flyway.info().applied().length);
+        assertEquals("3", flyway.info().current().getVersion().getVersion());
     }
 
     @Test
@@ -101,13 +101,15 @@ class PersistenceAdapterIntegrationTest {
     void deveMapearCadastrosSaldoVersaoEMovimentacao() {
         Product product = product("COFFEE-1");
         Warehouse warehouse = warehouse("Principal");
-        Supplier supplier = supplierRepository.save(Supplier.create("Fornecedor A"));
+        Supplier supplier = supplierRepository.save(
+                Supplier.create("Fornecedor A", new Cnpj("11.222.333/0001-81")));
         Product savedProduct = productRepository.save(product);
         Warehouse savedWarehouse = warehouseRepository.save(warehouse);
 
         assertEquals(product, productRepository.findBySku(product.sku()).orElseThrow());
         assertEquals(warehouse, warehouseRepository.findById(warehouse.id()).orElseThrow());
-        assertEquals(supplier, jdbcSupplierById(supplier.id()));
+        assertEquals(warehouse.code(), warehouseRepository.findAll().getFirst().code());
+        assertEquals(supplier, supplierRepository.findAll().getFirst());
 
         StockBalance firstBalance = new StockBalance(
                 product.sku(), warehouse.id(), Quantity.of("4"), Money.of("2.50"));
@@ -210,6 +212,17 @@ class PersistenceAdapterIntegrationTest {
         assertEquals(2, firstPage.totalPages());
         assertEquals(second.id(), firstPage.content().getFirst().id());
         assertEquals(first.id(), secondPage.content().getFirst().id());
+
+        PageResult<StockMovement> oldestFirst = stockMovementRepository.findPage(
+                new MovementFilter(
+                        product.sku(),
+                        source.id(),
+                        StockMovement.Type.ENTRY,
+                        Instant.parse("2026-05-01T00:00:00Z"),
+                        Instant.parse("2026-05-03T00:00:00Z"),
+                        true),
+                new PageRequest(0, 10));
+        assertEquals(first.id(), oldestFirst.content().getFirst().id());
     }
 
     @Test
@@ -225,6 +238,28 @@ class PersistenceAdapterIntegrationTest {
                     "Categoria",
                     UnitOfMeasure.UNIT,
                     Quantity.zero()));
+            entityManager.flush();
+        });
+    }
+
+    @Test
+    @Transactional
+    void deveImpedirDuplicidadeDeCnpjNoBanco() {
+        supplierRepository.save(Supplier.create("Fornecedor A", new Cnpj("11222333000181")));
+
+        assertThrows(ConstraintViolationException.class, () -> {
+            supplierRepository.save(Supplier.create("Fornecedor B", new Cnpj("11222333000181")));
+            entityManager.flush();
+        });
+    }
+
+    @Test
+    @Transactional
+    void deveImpedirDuplicidadeDeCodigoDeDepositoNoBanco() {
+        warehouseRepository.save(Warehouse.create("WH-UNIQUE", "Principal", "Loja"));
+
+        assertThrows(ConstraintViolationException.class, () -> {
+            warehouseRepository.save(Warehouse.create("WH-UNIQUE", "Secundário", "Loja"));
             entityManager.flush();
         });
     }
@@ -296,15 +331,6 @@ class PersistenceAdapterIntegrationTest {
                         movement.adjustmentDirection())));
     }
 
-    private Supplier jdbcSupplierById(UUID id) {
-        String name = jdbcTemplate.queryForObject(
-                "select name from suppliers where id = ?",
-                String.class,
-                id);
-        assertNotNull(name);
-        return new Supplier(id, name);
-    }
-
     private Product product(String sku) {
         return Product.create(
                 new Sku(sku),
@@ -315,7 +341,7 @@ class PersistenceAdapterIntegrationTest {
     }
 
     private Warehouse warehouse(String name) {
-        return Warehouse.create(name, "Loja");
+        return Warehouse.create("WH-" + name.replace(" ", "-"), name, "Loja");
     }
 
     private StockMovement entry(Product product, Warehouse warehouse, String occurredAt) {

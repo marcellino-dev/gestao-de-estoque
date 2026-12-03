@@ -3,9 +3,51 @@ export interface Product {
   sku: string;
   name: string;
   category: string;
-  unit: string;
+  unit: UnitOfMeasure;
   minimumStock: number;
   active: boolean;
+}
+
+export type UnitOfMeasure =
+  | 'UNIT'
+  | 'BOX'
+  | 'PACKAGE'
+  | 'KILOGRAM'
+  | 'GRAM'
+  | 'LITER'
+  | 'MILLILITER'
+  | 'METER'
+  | 'CENTIMETER';
+
+export interface Warehouse {
+  id: string;
+  code: string;
+  name: string;
+  location: string;
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
+  cnpj: string | null;
+}
+
+export interface StockBalance {
+  sku: string;
+  warehouseId: string;
+  quantity: number;
+  averageUnitCost: number;
+}
+
+export interface ReplenishmentProduct {
+  id: string;
+  sku: string;
+  name: string;
+  category: string;
+  unit: UnitOfMeasure;
+  currentStock: number;
+  minimumStock: number;
+  shortage: number;
 }
 
 export type MovementType = 'ENTRY' | 'EXIT' | 'ADJUSTMENT' | 'TRANSFER';
@@ -39,12 +81,18 @@ export interface LoginResponse {
   expiresIn: number;
 }
 
+export interface TestLoginCredentials {
+  admin: { username: string; password: string };
+  operator: { username: string; password: string };
+}
+
 export interface MovementFilters {
   sku?: string;
   warehouseId?: string;
   type?: MovementType;
   occurredFrom?: string;
   occurredTo?: string;
+  oldestFirst?: boolean;
   page: number;
   size: number;
 }

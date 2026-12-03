@@ -6,7 +6,13 @@ import {
   MovementType,
   PageResponse,
   Product,
+  ReplenishmentProduct,
+  StockBalance,
   StockMovement,
+  Supplier,
+  TestLoginCredentials,
+  UnitOfMeasure,
+  Warehouse,
 } from './api.models';
 
 const API_BASE = '/api/v1';
@@ -42,6 +48,31 @@ export interface TransferRequest {
   reason: string;
 }
 
+export interface RegisterProductRequest {
+  sku: string;
+  name: string;
+  category: string;
+  unit: UnitOfMeasure;
+  minimumStock: number;
+}
+
+export interface UpdateProductRequest {
+  name: string;
+  category: string;
+  minimumStock: number;
+}
+
+export interface RegisterWarehouseRequest {
+  code: string;
+  name: string;
+  location: string;
+}
+
+export interface RegisterSupplierRequest {
+  name: string;
+  cnpj: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class InventoryApiService {
   constructor(private readonly http: HttpClient) {}
@@ -50,8 +81,44 @@ export class InventoryApiService {
     return this.http.get<Product[]>(`${API_BASE}/products`);
   }
 
+  testLoginCredentials() {
+    return this.http.get<TestLoginCredentials>(`${API_BASE}/auth/test-credentials`);
+  }
+
   listReplenishmentProducts() {
-    return this.http.get<Product[]>(`${API_BASE}/products/replenishment`);
+    return this.http.get<ReplenishmentProduct[]>(`${API_BASE}/products/replenishment`);
+  }
+
+  listWarehouses() {
+    return this.http.get<Warehouse[]>(`${API_BASE}/warehouses`);
+  }
+
+  listSuppliers() {
+    return this.http.get<Supplier[]>(`${API_BASE}/suppliers`);
+  }
+
+  listStockBalances() {
+    return this.http.get<StockBalance[]>(`${API_BASE}/stock-balances/all`);
+  }
+
+  registerProduct(request: RegisterProductRequest) {
+    return this.http.post<Product>(`${API_BASE}/products`, request);
+  }
+
+  updateProduct(id: string, request: UpdateProductRequest) {
+    return this.http.put<Product>(`${API_BASE}/products/${id}`, request);
+  }
+
+  setProductActive(id: string, active: boolean) {
+    return this.http.patch<Product>(`${API_BASE}/products/${id}/activation`, { active });
+  }
+
+  registerWarehouse(request: RegisterWarehouseRequest) {
+    return this.http.post<Warehouse>(`${API_BASE}/warehouses`, request);
+  }
+
+  registerSupplier(request: RegisterSupplierRequest) {
+    return this.http.post<Supplier>(`${API_BASE}/suppliers`, request);
   }
 
   registerEntry(request: EntryRequest) {
@@ -79,6 +146,7 @@ export class InventoryApiService {
     if (filters.type) params = params.set('type', filters.type);
     if (filters.occurredFrom) params = params.set('occurredFrom', filters.occurredFrom);
     if (filters.occurredTo) params = params.set('occurredTo', filters.occurredTo);
+    if (filters.oldestFirst) params = params.set('oldestFirst', true);
     return this.http.get<PageResponse<StockMovement>>(`${API_BASE}/stock-movements`, { params });
   }
 }

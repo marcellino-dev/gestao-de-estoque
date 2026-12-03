@@ -6,6 +6,6 @@ public interface RegisterWarehouseUseCase {
 
     Warehouse execute(Command command);
 
-    record Command(String name, String location) {
+    record Command(String code, String name, String location) {
     }
 }

@@ -123,7 +123,6 @@ class StockMovementUseCaseTest {
                         SOURCE_ID,
                         Quantity.of("1"),
                         StockMovement.AdjustmentDirection.INCREASE,
-                        Money.of("1"),
                         "operador",
                         " ")));
 
@@ -164,7 +163,7 @@ class StockMovementUseCaseTest {
     void deveValidarAmbosOsDepositosAntesDaTransferencia() {
         when(productRepository.findBySku(SKU)).thenReturn(Optional.of(product));
         when(warehouseRepository.findById(SOURCE_ID))
-                .thenReturn(Optional.of(new Warehouse(SOURCE_ID, "Origem", "Loja")));
+                .thenReturn(Optional.of(new Warehouse(SOURCE_ID, "WH-01", "Origem", "Loja")));
         when(warehouseRepository.findById(DESTINATION_ID)).thenReturn(Optional.empty());
 
         TransferStockService service = new TransferStockService(
@@ -216,9 +215,9 @@ class StockMovementUseCaseTest {
     private void stubProductAndWarehouses(Product foundProduct) {
         when(productRepository.findBySku(SKU)).thenReturn(Optional.of(foundProduct));
         when(warehouseRepository.findById(SOURCE_ID))
-                .thenReturn(Optional.of(new Warehouse(SOURCE_ID, "Origem", "Loja")));
+                .thenReturn(Optional.of(new Warehouse(SOURCE_ID, "WH-01", "Origem", "Loja")));
         when(warehouseRepository.findById(DESTINATION_ID))
-                .thenReturn(Optional.of(new Warehouse(DESTINATION_ID, "Destino", "Loja")));
+                .thenReturn(Optional.of(new Warehouse(DESTINATION_ID, "WH-02", "Destino", "Loja")));
     }
 
     private static class DirectTransactionPort implements TransactionPort {

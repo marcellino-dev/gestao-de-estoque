@@ -17,6 +17,6 @@ public class RegisterWarehouseService implements RegisterWarehouseUseCase {
     @Override
     public Warehouse execute(Command command) {
         Objects.requireNonNull(command, "Comando não pode ser nulo");
-        return warehouseRepository.save(Warehouse.create(command.name(), command.location()));
+        return warehouseRepository.save(Warehouse.create(command.code(), command.name(), command.location()));
     }
 }

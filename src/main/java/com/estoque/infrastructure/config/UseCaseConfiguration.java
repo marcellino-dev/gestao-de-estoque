@@ -6,6 +6,9 @@ import com.estoque.application.port.in.GetInventoryValueUseCase;
 import com.estoque.application.port.in.GetMovementStatementUseCase;
 import com.estoque.application.port.in.GetStockBalanceUseCase;
 import com.estoque.application.port.in.ListProductsUseCase;
+import com.estoque.application.port.in.ListSuppliersUseCase;
+import com.estoque.application.port.in.ListWarehousesUseCase;
+import com.estoque.application.port.in.ListStockBalancesUseCase;
 import com.estoque.application.port.in.ListReplenishmentProductsUseCase;
 import com.estoque.application.port.in.RegisterInventoryAdjustmentUseCase;
 import com.estoque.application.port.in.RegisterProductUseCase;
@@ -28,6 +31,9 @@ import com.estoque.application.usecase.GetInventoryValueService;
 import com.estoque.application.usecase.GetMovementStatementService;
 import com.estoque.application.usecase.GetStockBalanceService;
 import com.estoque.application.usecase.ListProductsService;
+import com.estoque.application.usecase.ListSuppliersService;
+import com.estoque.application.usecase.ListWarehousesService;
+import com.estoque.application.usecase.ListStockBalancesService;
 import com.estoque.application.usecase.ListReplenishmentProductsService;
 import com.estoque.application.usecase.RegisterInventoryAdjustmentService;
 import com.estoque.application.usecase.RegisterProductService;
@@ -147,6 +153,21 @@ public class UseCaseConfiguration {
     @Bean
     ListProductsUseCase listProductsUseCase(ProductRepository products) {
         return new ListProductsService(products);
+    }
+
+    @Bean
+    ListSuppliersUseCase listSuppliersUseCase(SupplierRepository suppliers) {
+        return new ListSuppliersService(suppliers);
+    }
+
+    @Bean
+    ListWarehousesUseCase listWarehousesUseCase(WarehouseRepository warehouses) {
+        return new ListWarehousesService(warehouses);
+    }
+
+    @Bean
+    ListStockBalancesUseCase listStockBalancesUseCase(StockBalanceRepository balances) {
+        return new ListStockBalancesService(balances);
     }
 
     @Bean

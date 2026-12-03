@@ -45,7 +45,8 @@ public class GetMovementStatementService implements GetMovementStatementUseCase 
                 query.warehouseId(),
                 query.type(),
                 query.occurredFrom(),
-                query.occurredTo());
+                query.occurredTo(),
+                query.oldestFirst());
         return stockMovementRepository.findPage(filter, query.pageRequest());
     }
 }

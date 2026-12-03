@@ -60,7 +60,7 @@ public class RegisterInventoryAdjustmentService implements RegisterInventoryAdju
                     clockPort.now(),
                     command.responsible(),
                     command.reason(),
-                    command.unitCost());
+                    null);
             StockBalance updated = current.apply(product, movement);
 
             stockBalanceRepository.save(updated);

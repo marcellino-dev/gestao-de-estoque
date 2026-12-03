@@ -8,6 +8,7 @@ import com.estoque.application.port.out.ProductRepository;
 import com.estoque.application.port.out.SupplierRepository;
 import com.estoque.application.port.out.WarehouseRepository;
 import com.estoque.domain.model.Product;
+import com.estoque.domain.model.Cnpj;
 import com.estoque.domain.model.Quantity;
 import com.estoque.domain.model.Sku;
 import com.estoque.domain.model.Supplier;
@@ -90,12 +91,15 @@ class ProductUseCaseTest {
         when(warehouseRepository.save(any(Warehouse.class))).thenAnswer(i -> i.getArgument(0));
 
         Supplier supplier = new RegisterSupplierService(supplierRepository)
-                .execute(new com.estoque.application.port.in.RegisterSupplierUseCase.Command("Fornecedor A"));
+                .execute(new com.estoque.application.port.in.RegisterSupplierUseCase.Command(
+                        "Fornecedor A", new Cnpj("11.222.333/0001-81")));
         Warehouse warehouse = new RegisterWarehouseService(warehouseRepository)
                 .execute(new com.estoque.application.port.in.RegisterWarehouseUseCase.Command(
-                        "Depósito A", "Loja"));
+                        "WH-A", "Depósito A", "Loja"));
 
         assertEquals("Fornecedor A", supplier.name());
+        assertEquals(new Cnpj("11222333000181"), supplier.cnpj());
+        assertEquals("WH-A", warehouse.code());
         assertEquals("Depósito A", warehouse.name());
         verify(supplierRepository).save(any(Supplier.class));
         verify(warehouseRepository).save(any(Warehouse.class));

@@ -18,6 +18,17 @@ public interface GetMovementStatementUseCase {
             StockMovement.Type type,
             Instant occurredFrom,
             Instant occurredTo,
-            PageRequest pageRequest) {
+            PageRequest pageRequest,
+            boolean oldestFirst) {
+
+        public Query(
+                Sku sku,
+                UUID warehouseId,
+                StockMovement.Type type,
+                Instant occurredFrom,
+                Instant occurredTo,
+                PageRequest pageRequest) {
+            this(sku, warehouseId, type, occurredFrom, occurredTo, pageRequest, false);
+        }
     }
 }

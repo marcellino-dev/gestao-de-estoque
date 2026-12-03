@@ -10,6 +10,7 @@ import com.estoque.adapters.in.rest.dto.ApiDtos.StockMovementResponse;
 import com.estoque.adapters.in.rest.dto.ApiDtos.TransferRequest;
 import com.estoque.adapters.in.rest.mapper.RestMapper;
 import com.estoque.application.port.in.GetInventoryValueUseCase;
+import com.estoque.application.port.in.ListStockBalancesUseCase;
 import com.estoque.application.port.in.GetMovementStatementUseCase;
 import com.estoque.application.port.in.GetStockBalanceUseCase;
 import com.estoque.application.port.in.RegisterInventoryAdjustmentUseCase;
@@ -39,6 +40,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Validated
@@ -55,6 +57,7 @@ public class StockController {
     private final GetStockBalanceUseCase getStockBalance;
     private final GetMovementStatementUseCase getMovementStatement;
     private final GetInventoryValueUseCase getInventoryValue;
+    private final ListStockBalancesUseCase listStockBalances;
 
     public StockController(
             RegisterStockEntryUseCase registerEntry,
@@ -63,7 +66,8 @@ public class StockController {
             TransferStockUseCase transferStock,
             GetStockBalanceUseCase getStockBalance,
             GetMovementStatementUseCase getMovementStatement,
-            GetInventoryValueUseCase getInventoryValue) {
+            GetInventoryValueUseCase getInventoryValue,
+            ListStockBalancesUseCase listStockBalances) {
         this.registerEntry = registerEntry;
         this.registerExit = registerExit;
         this.registerAdjustment = registerAdjustment;
@@ -71,6 +75,7 @@ public class StockController {
         this.getStockBalance = getStockBalance;
         this.getMovementStatement = getMovementStatement;
         this.getInventoryValue = getInventoryValue;
+        this.listStockBalances = listStockBalances;
     }
 
     @PostMapping("/stock-movements/entries")
@@ -104,13 +109,11 @@ public class StockController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Registrar ajuste de inventário")
     public StockMovementResponse registerAdjustment(@Valid @RequestBody AdjustmentRequest request) {
-        Money unitCost = request.unitCost() == null ? null : RestMapper.money(request.unitCost());
         var command = new RegisterInventoryAdjustmentUseCase.Command(
                 new Sku(request.sku()),
                 request.warehouseId(),
                 RestMapper.quantity(request.quantity()),
                 request.direction(),
-                unitCost,
                 request.responsible(),
                 request.reason());
         return RestMapper.toResponse(registerAdjustment.execute(command));
@@ -139,6 +142,14 @@ public class StockController {
                 getStockBalance.execute(new GetStockBalanceUseCase.Query(sku, warehouseId)));
     }
 
+    @GetMapping("/stock-balances/all")
+    @Operation(summary = "Listar saldos para todos os produtos e depósitos")
+    public List<StockBalanceResponse> balances() {
+        return listStockBalances.execute().stream()
+                .map(RestMapper::toResponse)
+                .toList();
+    }
+
     @GetMapping("/stock-movements")
     @Operation(summary = "Consultar extrato de movimentações")
     public PageResponse<StockMovementResponse> statement(
@@ -150,7 +161,8 @@ public class StockController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
                     Instant occurredTo,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "false") boolean oldestFirst) {
         if (sku != null && sku.isBlank()) {
             throw new IllegalArgumentException("SKU não pode ser vazio");
         }
@@ -163,7 +175,8 @@ public class StockController {
                 type,
                 occurredFrom,
                 occurredTo,
-                new PageRequest(page, size));
+                new PageRequest(page, size),
+                oldestFirst);
         PageResult<StockMovement> result = getMovementStatement.execute(query);
         return RestMapper.toResponse(result);
     }
