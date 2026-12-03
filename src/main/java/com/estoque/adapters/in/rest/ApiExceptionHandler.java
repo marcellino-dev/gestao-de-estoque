@@ -7,6 +7,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -36,6 +37,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DomainRuleViolationException.class)
     ProblemDetail handleDomainRule(DomainRuleViolationException exception) {
         return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Regra de negócio violada", exception.getMessage());
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ProblemDetail handleAuthentication(AuthenticationException exception) {
+        return problem(HttpStatus.UNAUTHORIZED, "Autenticação inválida", "Usuário ou senha inválidos");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

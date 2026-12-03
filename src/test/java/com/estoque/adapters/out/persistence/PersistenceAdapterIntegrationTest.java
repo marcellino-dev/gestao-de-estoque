@@ -58,6 +58,9 @@ class PersistenceAdapterIntegrationTest {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add(
+                "security.jwt.secret",
+                () -> "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=");
     }
 
     @Autowired
@@ -89,8 +92,8 @@ class PersistenceAdapterIntegrationTest {
     void deveExecutarMigrationLimpaEValidarSchema() {
         flyway.validate();
 
-        assertEquals(1, flyway.info().applied().length);
-        assertEquals("1", flyway.info().current().getVersion().getVersion());
+        assertEquals(2, flyway.info().applied().length);
+        assertEquals("2", flyway.info().current().getVersion().getVersion());
     }
 
     @Test

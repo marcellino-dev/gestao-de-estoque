@@ -26,10 +26,16 @@ import com.estoque.domain.model.StockMovement;
 import com.estoque.domain.model.UnitOfMeasure;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import com.estoque.infrastructure.security.SecurityConfiguration;
+import com.estoque.infrastructure.security.SecurityProblemHandler;
 
 import java.time.Instant;
 import java.util.List;
@@ -48,10 +54,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         CatalogController.class,
         StockController.class
 })
+@AutoConfigureMockMvc(addFilters = false)
+@Import({SecurityConfiguration.class, SecurityProblemHandler.class})
+@TestPropertySource(properties = {
+        "security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        "security.jwt.expiration-ms=3600000"
+})
 class RestApiTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @MockitoBean
     private RegisterProductUseCase registerProduct;

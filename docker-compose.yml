@@ -7,6 +7,13 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/estoque
       SPRING_DATASOURCE_USERNAME: estoque
       SPRING_DATASOURCE_PASSWORD: estoque
+      SPRING_PROFILES_ACTIVE: dev
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set to a base64-encoded key of at least 32 bytes}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?ADMIN_USERNAME must be set}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set}
+      OPERATOR_USERNAME: ${OPERATOR_USERNAME:?OPERATOR_USERNAME must be set}
+      OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:?OPERATOR_PASSWORD must be set}
     depends_on:
       postgres:
         condition: service_healthy

@@ -8,6 +8,7 @@ import com.estoque.adapters.in.rest.mapper.RestMapper;
 import com.estoque.application.port.in.RegisterSupplierUseCase;
 import com.estoque.application.port.in.RegisterWarehouseUseCase;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 @Tag(name = "Cadastros auxiliares")
+@SecurityRequirement(name = "bearerAuth")
 public class CatalogController {
 
     private final RegisterSupplierUseCase registerSupplier;

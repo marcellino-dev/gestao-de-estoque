@@ -22,6 +22,7 @@ import com.estoque.domain.model.Money;
 import com.estoque.domain.model.Sku;
 import com.estoque.domain.model.StockMovement;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -44,6 +45,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1")
 @Tag(name = "Estoque e movimentações")
+@SecurityRequirement(name = "bearerAuth")
 public class StockController {
 
     private final RegisterStockEntryUseCase registerEntry;

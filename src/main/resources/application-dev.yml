@@ -1,0 +1,8 @@
+security:
+  seed:
+    admin:
+      username: ${ADMIN_USERNAME}
+      password: ${ADMIN_PASSWORD}
+    operator:
+      username: ${OPERATOR_USERNAME}
+      password: ${OPERATOR_PASSWORD}
