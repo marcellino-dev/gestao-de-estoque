@@ -33,6 +33,7 @@ import com.estoque.application.usecase.RegisterStockEntryService;
 import com.estoque.application.usecase.RegisterStockExitService;
 import com.estoque.application.usecase.RegisterSupplierService;
 import com.estoque.application.usecase.RegisterWarehouseService;
+import com.estoque.application.usecase.RetryingStockExitUseCase;
 import com.estoque.application.usecase.TransferStockService;
 import com.estoque.application.usecase.UpdateProductService;
 import com.estoque.domain.service.InventorySummaryService;
@@ -103,8 +104,9 @@ public class UseCaseConfiguration {
             StockMovementRepository movements,
             ClockPort clock,
             TransactionPort transactions) {
-        return new RegisterStockExitService(
+        RegisterStockExitUseCase service = new RegisterStockExitService(
                 products, warehouses, balances, movements, clock, transactions);
+        return new RetryingStockExitUseCase(service);
     }
 
     @Bean

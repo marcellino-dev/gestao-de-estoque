@@ -7,9 +7,11 @@ import com.estoque.adapters.out.persistence.mapper.StockBalanceMapper;
 import com.estoque.adapters.out.persistence.repository.ProductJpaRepository;
 import com.estoque.adapters.out.persistence.repository.StockBalanceJpaRepository;
 import com.estoque.adapters.out.persistence.repository.WarehouseJpaRepository;
+import com.estoque.application.port.in.StockBalanceConflictException;
 import com.estoque.application.port.out.StockBalanceRepository;
 import com.estoque.domain.model.StockBalance;
 import com.estoque.domain.model.Sku;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,6 +70,11 @@ public class StockBalancePersistenceAdapter implements StockBalanceRepository {
                     return existing;
                 })
                 .orElseGet(() -> mapper.toEntity(balance, product, warehouse));
-        return mapper.toDomain(repository.save(entity));
+        try {
+            return mapper.toDomain(repository.saveAndFlush(entity));
+        } catch (ObjectOptimisticLockingFailureException exception) {
+            throw new StockBalanceConflictException(
+                    "Saldo foi alterado por outra operação", exception);
+        }
     }
 }
