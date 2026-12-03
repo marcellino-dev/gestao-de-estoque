@@ -5,6 +5,7 @@ import com.estoque.application.port.in.DeactivateProductUseCase;
 import com.estoque.application.port.in.GetInventoryValueUseCase;
 import com.estoque.application.port.in.GetMovementStatementUseCase;
 import com.estoque.application.port.in.GetStockBalanceUseCase;
+import com.estoque.application.port.in.ListProductsUseCase;
 import com.estoque.application.port.in.ListReplenishmentProductsUseCase;
 import com.estoque.application.port.in.RegisterInventoryAdjustmentUseCase;
 import com.estoque.application.port.in.RegisterProductUseCase;
@@ -81,6 +82,9 @@ class RestApiTest {
     private DeactivateProductUseCase deactivateProduct;
 
     @MockitoBean
+    private ListProductsUseCase listProducts;
+
+    @MockitoBean
     private ListReplenishmentProductsUseCase listReplenishmentProducts;
 
     @MockitoBean
@@ -136,6 +140,18 @@ class RestApiTest {
                 .andExpect(jsonPath("$.sku").value("SKU-1"))
                 .andExpect(jsonPath("$.minimumStock").value(5))
                 .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    void deveListarProdutosComoDtos() throws Exception {
+        Product product = Product.create(
+                new Sku("SKU-1"), "Café", "Mercearia", UnitOfMeasure.PACKAGE, Quantity.zero());
+        when(listProducts.execute()).thenReturn(List.of(product));
+
+        mockMvc.perform(get("/api/v1/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].sku").value("SKU-1"))
+                .andExpect(jsonPath("$[0].name").value("Café"));
     }
 
     @Test

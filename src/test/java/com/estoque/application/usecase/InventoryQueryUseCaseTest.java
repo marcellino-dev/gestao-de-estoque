@@ -118,6 +118,15 @@ class InventoryQueryUseCaseTest {
     }
 
     @Test
+    void deveListarTodosOsProdutosCadastrados() {
+        when(productRepository.findAll()).thenReturn(List.of(product));
+
+        List<Product> products = new ListProductsService(productRepository).execute();
+
+        assertEquals(List.of(product), products);
+    }
+
+    @Test
     void deveCalcularValorTotalDoEstoqueComCustoMedio() {
         when(stockBalanceRepository.findAll()).thenReturn(List.of(
                 new StockBalance(SKU, WAREHOUSE_ID, Quantity.of("2"), Money.of("3.25")),

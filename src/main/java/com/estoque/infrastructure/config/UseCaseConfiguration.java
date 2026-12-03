@@ -5,6 +5,7 @@ import com.estoque.application.port.in.DeactivateProductUseCase;
 import com.estoque.application.port.in.GetInventoryValueUseCase;
 import com.estoque.application.port.in.GetMovementStatementUseCase;
 import com.estoque.application.port.in.GetStockBalanceUseCase;
+import com.estoque.application.port.in.ListProductsUseCase;
 import com.estoque.application.port.in.ListReplenishmentProductsUseCase;
 import com.estoque.application.port.in.RegisterInventoryAdjustmentUseCase;
 import com.estoque.application.port.in.RegisterProductUseCase;
@@ -26,6 +27,7 @@ import com.estoque.application.usecase.DeactivateProductService;
 import com.estoque.application.usecase.GetInventoryValueService;
 import com.estoque.application.usecase.GetMovementStatementService;
 import com.estoque.application.usecase.GetStockBalanceService;
+import com.estoque.application.usecase.ListProductsService;
 import com.estoque.application.usecase.ListReplenishmentProductsService;
 import com.estoque.application.usecase.RegisterInventoryAdjustmentService;
 import com.estoque.application.usecase.RegisterProductService;
@@ -140,6 +142,11 @@ public class UseCaseConfiguration {
             WarehouseRepository warehouses,
             StockBalanceRepository balances) {
         return new GetStockBalanceService(products, warehouses, balances);
+    }
+
+    @Bean
+    ListProductsUseCase listProductsUseCase(ProductRepository products) {
+        return new ListProductsService(products);
     }
 
     @Bean

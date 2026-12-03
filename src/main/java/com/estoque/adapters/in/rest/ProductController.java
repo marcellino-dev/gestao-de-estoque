@@ -6,6 +6,7 @@ import com.estoque.adapters.in.rest.dto.ApiDtos.UpdateProductRequest;
 import com.estoque.adapters.in.rest.mapper.RestMapper;
 import com.estoque.application.port.in.ActivateProductUseCase;
 import com.estoque.application.port.in.DeactivateProductUseCase;
+import com.estoque.application.port.in.ListProductsUseCase;
 import com.estoque.application.port.in.ListReplenishmentProductsUseCase;
 import com.estoque.application.port.in.RegisterProductUseCase;
 import com.estoque.application.port.in.UpdateProductUseCase;
@@ -40,6 +41,7 @@ public class ProductController {
     private final UpdateProductUseCase updateProduct;
     private final ActivateProductUseCase activateProduct;
     private final DeactivateProductUseCase deactivateProduct;
+    private final ListProductsUseCase listProducts;
     private final ListReplenishmentProductsUseCase listReplenishmentProducts;
 
     public ProductController(
@@ -47,11 +49,13 @@ public class ProductController {
             UpdateProductUseCase updateProduct,
             ActivateProductUseCase activateProduct,
             DeactivateProductUseCase deactivateProduct,
+            ListProductsUseCase listProducts,
             ListReplenishmentProductsUseCase listReplenishmentProducts) {
         this.registerProduct = registerProduct;
         this.updateProduct = updateProduct;
         this.activateProduct = activateProduct;
         this.deactivateProduct = deactivateProduct;
+        this.listProducts = listProducts;
         this.listReplenishmentProducts = listReplenishmentProducts;
     }
 
@@ -88,6 +92,14 @@ public class ProductController {
                 ? activateProduct.execute(command)
                 : deactivateProduct.execute(new DeactivateProductUseCase.Command(productId));
         return RestMapper.toResponse(product);
+    }
+
+    @GetMapping
+    @Operation(summary = "Listar produtos cadastrados")
+    public List<ProductResponse> list() {
+        return listProducts.execute().stream()
+                .map(RestMapper::toResponse)
+                .toList();
     }
 
     @GetMapping("/replenishment")

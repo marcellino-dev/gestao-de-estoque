@@ -1,0 +1,19 @@
+<header class="topbar">
+  <a class="brand" routerLink="/products">Estoque<span>+</span></a>
+  @if (auth.isAuthenticated()) {
+    <nav aria-label="Navegação principal">
+      <a routerLink="/products" routerLinkActive="active">Produtos</a>
+      <a routerLink="/movements" routerLinkActive="active">Movimentação</a>
+      <a routerLink="/statement" routerLinkActive="active">Extrato</a>
+      <a routerLink="/replenishment" routerLinkActive="active">Reposição</a>
+    </nav>
+    <div class="user-menu">
+      <span>{{ auth.username() }}</span>
+      <button class="button button-quiet" type="button" (click)="logout()">Sair</button>
+    </div>
+  }
+</header>
+
+<main class="page-shell">
+  <router-outlet />
+</main>
