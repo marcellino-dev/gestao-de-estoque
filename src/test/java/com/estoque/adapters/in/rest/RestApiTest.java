@@ -1,0 +1,228 @@
+package com.estoque.adapters.in.rest;
+
+import com.estoque.application.port.in.ActivateProductUseCase;
+import com.estoque.application.port.in.DeactivateProductUseCase;
+import com.estoque.application.port.in.GetInventoryValueUseCase;
+import com.estoque.application.port.in.GetMovementStatementUseCase;
+import com.estoque.application.port.in.GetStockBalanceUseCase;
+import com.estoque.application.port.in.ListReplenishmentProductsUseCase;
+import com.estoque.application.port.in.RegisterInventoryAdjustmentUseCase;
+import com.estoque.application.port.in.RegisterProductUseCase;
+import com.estoque.application.port.in.RegisterStockEntryUseCase;
+import com.estoque.application.port.in.RegisterStockExitUseCase;
+import com.estoque.application.port.in.RegisterSupplierUseCase;
+import com.estoque.application.port.in.RegisterWarehouseUseCase;
+import com.estoque.application.port.in.ResourceConflictException;
+import com.estoque.application.port.in.ResourceNotFoundException;
+import com.estoque.application.port.in.TransferStockUseCase;
+import com.estoque.application.port.in.UpdateProductUseCase;
+import com.estoque.application.port.out.PageResult;
+import com.estoque.domain.exception.InsufficientStockException;
+import com.estoque.domain.model.Money;
+import com.estoque.domain.model.Product;
+import com.estoque.domain.model.Quantity;
+import com.estoque.domain.model.Sku;
+import com.estoque.domain.model.StockMovement;
+import com.estoque.domain.model.UnitOfMeasure;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(controllers = {
+        ProductController.class,
+        CatalogController.class,
+        StockController.class
+})
+class RestApiTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private RegisterProductUseCase registerProduct;
+
+    @MockitoBean
+    private UpdateProductUseCase updateProduct;
+
+    @MockitoBean
+    private ActivateProductUseCase activateProduct;
+
+    @MockitoBean
+    private DeactivateProductUseCase deactivateProduct;
+
+    @MockitoBean
+    private ListReplenishmentProductsUseCase listReplenishmentProducts;
+
+    @MockitoBean
+    private RegisterSupplierUseCase registerSupplier;
+
+    @MockitoBean
+    private RegisterWarehouseUseCase registerWarehouse;
+
+    @MockitoBean
+    private RegisterStockEntryUseCase registerStockEntry;
+
+    @MockitoBean
+    private RegisterStockExitUseCase registerStockExit;
+
+    @MockitoBean
+    private RegisterInventoryAdjustmentUseCase registerInventoryAdjustment;
+
+    @MockitoBean
+    private TransferStockUseCase transferStock;
+
+    @MockitoBean
+    private GetStockBalanceUseCase getStockBalance;
+
+    @MockitoBean
+    private GetMovementStatementUseCase getMovementStatement;
+
+    @MockitoBean
+    private GetInventoryValueUseCase getInventoryValue;
+
+    @Test
+    void deveCadastrarProdutoEDecodificarDtoSemExporDominio() throws Exception {
+        Product product = Product.create(
+                new Sku("SKU-1"),
+                "Café",
+                "Mercearia",
+                UnitOfMeasure.PACKAGE,
+                Quantity.of("5"));
+        when(registerProduct.execute(any())).thenReturn(product);
+
+        mockMvc.perform(post("/api/v1/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "sku": "SKU-1",
+                                  "name": "Café",
+                                  "category": "Mercearia",
+                                  "unit": "PACKAGE",
+                                  "minimumStock": 5
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(product.id().toString()))
+                .andExpect(jsonPath("$.sku").value("SKU-1"))
+                .andExpect(jsonPath("$.minimumStock").value(5))
+                .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    void deveRetornarProblemDetailQuandoDtoForInvalido() throws Exception {
+        mockMvc.perform(post("/api/v1/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "sku": " ",
+                                  "name": "",
+                                  "category": "Mercearia",
+                                  "unit": "PACKAGE",
+                                  "minimumStock": 5
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Requisição inválida"))
+                .andExpect(jsonPath("$.errors").isArray());
+    }
+
+    @Test
+    void deveMapearConflitoDeCadastroParaConflict() throws Exception {
+        when(registerProduct.execute(any()))
+                .thenThrow(new ResourceConflictException("SKU já cadastrado"));
+
+        mockMvc.perform(post("/api/v1/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "sku": "SKU-1",
+                                  "name": "Café",
+                                  "category": "Mercearia",
+                                  "unit": "PACKAGE",
+                                  "minimumStock": 5
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Conflito"));
+    }
+
+    @Test
+    void deveMapearSaldoInsuficienteParaUnprocessableEntity() throws Exception {
+        when(registerStockExit.execute(any())).thenThrow(new InsufficientStockException());
+
+        mockMvc.perform(post("/api/v1/stock-movements/exits")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "sku": "SKU-1",
+                                  "warehouseId": "30c66dfd-74b5-48a5-b865-eef724c9c120",
+                                  "quantity": 2,
+                                  "responsible": "operador",
+                                  "reason": "Venda"
+                                }
+                                """))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.title").value("Regra de negócio violada"));
+    }
+
+    @Test
+    void deveMapearRecursoInexistenteParaNotFound() throws Exception {
+        UUID warehouseId = UUID.randomUUID();
+        when(getStockBalance.execute(any()))
+                .thenThrow(new ResourceNotFoundException("Saldo", "SKU-1"));
+
+        mockMvc.perform(get("/api/v1/stock-balances")
+                        .param("sku", "SKU-1")
+                        .param("warehouseId", warehouseId.toString()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Recurso não encontrado"));
+    }
+
+    @Test
+    void deveRetornarExtratoComMetadadosDePaginacao() throws Exception {
+        StockMovement movement = StockMovement.entry(
+                new Sku("SKU-1"),
+                UUID.randomUUID(),
+                Quantity.of("3"),
+                Instant.parse("2026-01-02T03:04:05Z"),
+                "operador",
+                "Recebimento",
+                Money.of("2.50"));
+        when(getMovementStatement.execute(any()))
+                .thenReturn(new PageResult<>(List.of(movement), 1, 10, 11));
+
+        mockMvc.perform(get("/api/v1/stock-movements")
+                        .param("sku", "SKU-1")
+                        .param("page", "1")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalElements").value(11))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.content[0].type").value("ENTRY"));
+    }
+
+    @Test
+    void deveRejeitarFiltroDeSkuVazioNoExtrato() throws Exception {
+        mockMvc.perform(get("/api/v1/stock-movements").param("sku", " "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Requisição inválida"));
+    }
+}

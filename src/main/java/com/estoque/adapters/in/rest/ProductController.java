@@ -1,0 +1,101 @@
+package com.estoque.adapters.in.rest;
+
+import com.estoque.adapters.in.rest.dto.ApiDtos.ProductResponse;
+import com.estoque.adapters.in.rest.dto.ApiDtos.RegisterProductRequest;
+import com.estoque.adapters.in.rest.dto.ApiDtos.UpdateProductRequest;
+import com.estoque.adapters.in.rest.mapper.RestMapper;
+import com.estoque.application.port.in.ActivateProductUseCase;
+import com.estoque.application.port.in.DeactivateProductUseCase;
+import com.estoque.application.port.in.ListReplenishmentProductsUseCase;
+import com.estoque.application.port.in.RegisterProductUseCase;
+import com.estoque.application.port.in.UpdateProductUseCase;
+import com.estoque.domain.model.Quantity;
+import com.estoque.domain.model.Sku;
+import jakarta.validation.constraints.NotNull;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/products")
+@Tag(name = "Produtos")
+public class ProductController {
+
+    private final RegisterProductUseCase registerProduct;
+    private final UpdateProductUseCase updateProduct;
+    private final ActivateProductUseCase activateProduct;
+    private final DeactivateProductUseCase deactivateProduct;
+    private final ListReplenishmentProductsUseCase listReplenishmentProducts;
+
+    public ProductController(
+            RegisterProductUseCase registerProduct,
+            UpdateProductUseCase updateProduct,
+            ActivateProductUseCase activateProduct,
+            DeactivateProductUseCase deactivateProduct,
+            ListReplenishmentProductsUseCase listReplenishmentProducts) {
+        this.registerProduct = registerProduct;
+        this.updateProduct = updateProduct;
+        this.activateProduct = activateProduct;
+        this.deactivateProduct = deactivateProduct;
+        this.listReplenishmentProducts = listReplenishmentProducts;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Cadastrar produto")
+    public ProductResponse register(@Valid @RequestBody RegisterProductRequest request) {
+        var command = new RegisterProductUseCase.Command(
+                new Sku(request.sku()),
+                request.name(),
+                request.category(),
+                request.unit(),
+                RestMapper.quantity(request.minimumStock()));
+        return RestMapper.toResponse(registerProduct.execute(command));
+    }
+
+    @PutMapping("/{productId}")
+    @Operation(summary = "Atualizar dados do produto")
+    public ProductResponse update(
+            @PathVariable UUID productId,
+            @Valid @RequestBody UpdateProductRequest request) {
+        var command = new UpdateProductUseCase.Command(
+                productId, request.name(), request.category(), RestMapper.quantity(request.minimumStock()));
+        return RestMapper.toResponse(updateProduct.execute(command));
+    }
+
+    @PatchMapping("/{productId}/activation")
+    @Operation(summary = "Ativar ou inativar produto")
+    public ProductResponse setActivation(
+            @PathVariable UUID productId,
+            @Valid @RequestBody ActivationRequest request) {
+        var command = new ActivateProductUseCase.Command(productId);
+        var product = request.active()
+                ? activateProduct.execute(command)
+                : deactivateProduct.execute(new DeactivateProductUseCase.Command(productId));
+        return RestMapper.toResponse(product);
+    }
+
+    @GetMapping("/replenishment")
+    @Operation(summary = "Listar produtos abaixo do estoque mínimo")
+    public List<ProductResponse> replenishment() {
+        return listReplenishmentProducts.execute().stream()
+                .map(RestMapper::toResponse)
+                .toList();
+    }
+
+    public record ActivationRequest(@NotNull Boolean active) {
+    }
+}
