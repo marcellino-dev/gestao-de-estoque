@@ -33,6 +33,7 @@ public final class StockMovement {
     private final AdjustmentDirection adjustmentDirection;
 
     private StockMovement(
+            UUID id,
             Type type,
             Sku sku,
             UUID sourceWarehouseId,
@@ -43,7 +44,7 @@ public final class StockMovement {
             String reason,
             Money unitCost,
             AdjustmentDirection adjustmentDirection) {
-        this.id = UUID.randomUUID();
+        this.id = Objects.requireNonNull(id, "Identificador da movimentação não pode ser nulo");
         this.type = Objects.requireNonNull(type, "Tipo de movimentação não pode ser nulo");
         this.sku = Objects.requireNonNull(sku, "SKU não pode ser nulo");
         this.sourceWarehouseId = Objects.requireNonNull(
@@ -71,7 +72,7 @@ public final class StockMovement {
             String reason,
             Money unitCost) {
         return new StockMovement(
-                Type.ENTRY, sku, warehouseId, null, quantity,
+                UUID.randomUUID(), Type.ENTRY, sku, warehouseId, null, quantity,
                 occurredAt, responsible, reason, unitCost, null);
     }
 
@@ -83,7 +84,7 @@ public final class StockMovement {
             String responsible,
             String reason) {
         return new StockMovement(
-                Type.EXIT, sku, warehouseId, null, quantity,
+                UUID.randomUUID(), Type.EXIT, sku, warehouseId, null, quantity,
                 occurredAt, responsible, reason, null, null);
     }
 
@@ -97,7 +98,7 @@ public final class StockMovement {
             String reason,
             Money unitCost) {
         return new StockMovement(
-                Type.ADJUSTMENT, sku, warehouseId, null, quantity,
+                UUID.randomUUID(), Type.ADJUSTMENT, sku, warehouseId, null, quantity,
                 occurredAt, responsible, reason, unitCost, direction);
     }
 
@@ -111,8 +112,34 @@ public final class StockMovement {
             String reason,
             Money unitCost) {
         return new StockMovement(
-                Type.TRANSFER, sku, sourceWarehouseId, destinationWarehouseId, quantity,
+                UUID.randomUUID(), Type.TRANSFER, sku, sourceWarehouseId, destinationWarehouseId, quantity,
                 occurredAt, responsible, reason, unitCost, null);
+    }
+
+    public static StockMovement reconstitute(
+            UUID id,
+            Type type,
+            Sku sku,
+            UUID sourceWarehouseId,
+            UUID destinationWarehouseId,
+            Quantity quantity,
+            Instant occurredAt,
+            String responsible,
+            String reason,
+            Money unitCost,
+            AdjustmentDirection adjustmentDirection) {
+        return new StockMovement(
+                id,
+                type,
+                sku,
+                sourceWarehouseId,
+                destinationWarehouseId,
+                quantity,
+                occurredAt,
+                responsible,
+                reason,
+                unitCost,
+                adjustmentDirection);
     }
 
     private void validateMovementFields() {
