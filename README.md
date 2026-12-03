@@ -49,13 +49,15 @@ O domínio não depende de frameworks. Application não importa adapters ou infr
 
 Requisitos: Docker com Compose. Crie um `.env` na raiz (ele é ignorado pelo Git) com credenciais locais e uma chave JWT Base64 de pelo menos 32 bytes. Gere a chave, por exemplo, com `openssl rand -base64 32`.
 
+Para o ambiente local de demonstração, os atalhos da tela de login usam `admin` / `admin123` e `operador` / `operador123`. São credenciais públicas de teste, nunca as use em produção.
+
 ```dotenv
 JWT_SECRET=<chave-base64-gerada>
 JWT_EXPIRATION_MS=3600000
 ADMIN_USERNAME=admin
-ADMIN_PASSWORD=<senha-local-admin>
+ADMIN_PASSWORD=admin123
 OPERATOR_USERNAME=operador
-OPERATOR_PASSWORD=<senha-local-operador>
+OPERATOR_PASSWORD=operador123
 ```
 
 Suba PostgreSQL, API e frontend:

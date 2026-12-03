@@ -18,6 +18,25 @@ import { AuthService } from '../core/auth.service';
       <form class="card login-card" (ngSubmit)="submit()">
         <h2>Entrar</h2>
         <p class="muted">Use suas credenciais de acesso.</p>
+        <div class="test-logins" aria-label="Acessos de teste">
+          <span>Acesso rápido de teste</span>
+          <button
+            class="button button-quiet"
+            type="button"
+            [disabled]="loading"
+            (click)="loginAs('ADMIN')"
+          >
+            Entrar como ADMIN
+          </button>
+          <button
+            class="button button-quiet"
+            type="button"
+            [disabled]="loading"
+            (click)="loginAs('OPERADOR')"
+          >
+            Entrar como OPERADOR
+          </button>
+        </div>
         @if (error) {
           <div class="notice notice-error" role="alert">{{ error }}</div>
         }
@@ -91,6 +110,18 @@ import { AuthService } from '../core/auth.service';
       margin-top: 1.1rem;
     }
 
+    .test-logins {
+      display: grid;
+      gap: 0.55rem;
+      margin-top: 1rem;
+    }
+
+    .test-logins > span {
+      color: #66776e;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
     .login-submit {
       margin-top: 1.35rem;
       width: 100%;
@@ -115,9 +146,21 @@ export class LoginPage {
   loading = false;
 
   submit(): void {
+    this.authenticate(this.username, this.password);
+  }
+
+  loginAs(role: 'ADMIN' | 'OPERADOR'): void {
+    const credentials =
+      role === 'ADMIN'
+        ? { username: 'admin', password: 'admin123' }
+        : { username: 'operador', password: 'operador123' };
+    this.authenticate(credentials.username, credentials.password);
+  }
+
+  private authenticate(username: string, password: string): void {
     this.error = '';
     this.loading = true;
-    this.auth.login(this.username, this.password).subscribe({
+    this.auth.login(username, password).subscribe({
       next: () => {
         this.loading = false;
         void this.router.navigateByUrl('/products');
