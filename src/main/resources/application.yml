@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: gestao-de-estoque
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/estoque}
+    username: ${SPRING_DATASOURCE_USERNAME:estoque}
+    password: ${SPRING_DATASOURCE_PASSWORD:estoque}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
