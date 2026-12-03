@@ -1,6 +1,7 @@
 export interface Product {
   id: string;
   sku: string;
+  codigoBarras: string | null;
   name: string;
   category: string;
   unit: UnitOfMeasure;
@@ -37,6 +38,12 @@ export interface StockBalance {
   warehouseId: string;
   quantity: number;
   averageUnitCost: number;
+}
+
+export interface ProductScanResponse {
+  product: Product;
+  totalStock: number;
+  stockByWarehouse: StockBalance[];
 }
 
 export interface ReplenishmentProduct {

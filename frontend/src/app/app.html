@@ -3,6 +3,7 @@
   @if (auth.isAuthenticated()) {
     <nav aria-label="Navegação principal">
       <a routerLink="/products" routerLinkActive="active">Produtos</a>
+      <a routerLink="/stock-lookup" routerLinkActive="active">Consulta rápida</a>
       @if (isAdmin()) {
         <a routerLink="/catalog" routerLinkActive="active">Cadastros</a>
       }

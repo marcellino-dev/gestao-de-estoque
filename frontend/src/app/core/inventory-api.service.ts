@@ -6,6 +6,7 @@ import {
   MovementType,
   PageResponse,
   Product,
+  ProductScanResponse,
   ReplenishmentProduct,
   StockBalance,
   StockMovement,
@@ -14,8 +15,7 @@ import {
   UnitOfMeasure,
   Warehouse,
 } from './api.models';
-
-const API_BASE = '/api/v1';
+import { API_BASE } from './api-base';
 
 export interface EntryRequest {
   sku: string;
@@ -50,6 +50,7 @@ export interface TransferRequest {
 
 export interface RegisterProductRequest {
   sku: string;
+  codigoBarras: string | null;
   name: string;
   category: string;
   unit: UnitOfMeasure;
@@ -57,6 +58,7 @@ export interface RegisterProductRequest {
 }
 
 export interface UpdateProductRequest {
+  codigoBarras: string | null;
   name: string;
   category: string;
   minimumStock: number;
@@ -79,6 +81,12 @@ export class InventoryApiService {
 
   listProducts() {
     return this.http.get<Product[]>(`${API_BASE}/products`);
+  }
+
+  resolveScannedCode(code: string) {
+    return this.http.get<ProductScanResponse>(`${API_BASE}/products/scan`, {
+      params: { codigo: code },
+    });
   }
 
   testLoginCredentials() {

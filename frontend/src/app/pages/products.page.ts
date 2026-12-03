@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { apiErrorMessage } from '../core/api-error';
@@ -9,7 +10,7 @@ import { InventoryApiService } from '../core/inventory-api.service';
 @Component({
   standalone: true,
   selector: 'app-products-page',
-  imports: [RouterLink],
+  imports: [FormsModule, RouterLink],
   template: `
     <section class="page-heading">
       <div>
@@ -29,6 +30,10 @@ import { InventoryApiService } from '../core/inventory-api.service';
     }
 
     <section class="card">
+      <div class="field product-search">
+        <label for="productSearch">Buscar por SKU, nome ou código de barras</label>
+        <input id="productSearch" name="productSearch" [(ngModel)]="searchQuery" autocomplete="off" />
+      </div>
       @if (loading()) {
         <p class="empty-state">Carregando produtos…</p>
       } @else if (products().length === 0) {
@@ -38,6 +43,8 @@ import { InventoryApiService } from '../core/inventory-api.service';
             <a class="button button-primary" routerLink="/catalog">Cadastrar primeiro produto</a>
           }
         </div>
+      } @else if (filteredProducts().length === 0) {
+        <p class="empty-state">Nenhum produto corresponde à busca.</p>
       } @else {
         <div class="table-wrap">
           <table>
@@ -45,6 +52,7 @@ import { InventoryApiService } from '../core/inventory-api.service';
               <tr>
                 <th>SKU</th>
                 <th>Produto</th>
+                <th>Código de barras</th>
                 <th>Categoria</th>
                 <th>Unidade</th>
                 <th>Saldo total</th>
@@ -53,10 +61,11 @@ import { InventoryApiService } from '../core/inventory-api.service';
               </tr>
             </thead>
             <tbody>
-              @for (product of products(); track product.id) {
+              @for (product of filteredProducts(); track product.id) {
                 <tr>
                   <td><strong>{{ product.sku }}</strong></td>
                   <td>{{ product.name }}</td>
+                  <td>{{ product.codigoBarras || '—' }}</td>
                   <td>{{ product.category }}</td>
                   <td>{{ product.unit }}</td>
                   <td>{{ stockBySku().get(product.sku) ?? 0 }}</td>
@@ -78,6 +87,7 @@ import { InventoryApiService } from '../core/inventory-api.service';
       }
     </section>
   `,
+  styles: `.product-search { margin-bottom: 1.25rem; max-width: 32rem; }`,
 })
 export class ProductsPage implements OnInit {
   private readonly api = inject(InventoryApiService);
@@ -88,6 +98,7 @@ export class ProductsPage implements OnInit {
   readonly stockBySku = signal(new Map<string, number>());
   readonly loading = signal(false);
   readonly error = signal('');
+  searchQuery = '';
 
   ngOnInit(): void {
     this.load();
@@ -95,6 +106,15 @@ export class ProductsPage implements OnInit {
 
   isAdmin(): boolean {
     return this.auth.hasAnyRole(['ADMIN']);
+  }
+
+  filteredProducts(): Product[] {
+    const query = this.searchQuery.trim().toLocaleLowerCase();
+    if (!query) return this.products();
+    return this.products().filter((product) =>
+      [product.sku, product.name, product.codigoBarras ?? '']
+        .some((value) => value.toLocaleLowerCase().includes(query)),
+    );
   }
 
   load(): void {

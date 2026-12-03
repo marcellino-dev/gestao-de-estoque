@@ -1,4 +1,13 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  AfterViewChecked,
+  Component,
+  ElementRef,
+  inject,
+  OnInit,
+  signal,
+  ViewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { apiErrorMessage } from '../core/api-error';
@@ -16,13 +25,14 @@ import {
   TransferRequest,
 } from '../core/inventory-api.service';
 import { AuthService } from '../core/auth.service';
+import { BarcodeScannerComponent } from '../shared/barcode-scanner.component';
 
 type MovementMode = 'ENTRY' | 'EXIT' | 'ADJUSTMENT' | 'TRANSFER';
 
 @Component({
   standalone: true,
   selector: 'app-movement-page',
-  imports: [FormsModule],
+  imports: [FormsModule, BarcodeScannerComponent],
   template: `
     <section class="page-heading">
       <div>
@@ -41,6 +51,12 @@ type MovementMode = 'ENTRY' | 'EXIT' | 'ADJUSTMENT' | 'TRANSFER';
       <p class="empty-state">Carregando produtos e depósitos…</p>
     } @else {
       <form class="card" (ngSubmit)="submit()">
+        @if (scannerOpen()) {
+          <app-barcode-scanner
+            (codeRead)="resolveProductCode($event)"
+            (closed)="closeScanner()"
+          />
+        }
         <div class="form-grid">
           <div class="field">
             <label for="movementType">Tipo de movimentação</label>
@@ -54,17 +70,25 @@ type MovementMode = 'ENTRY' | 'EXIT' | 'ADJUSTMENT' | 'TRANSFER';
             </select>
           </div>
           <div class="field">
-            <label for="sku">Produto (busque por SKU ou nome)</label>
-            <input
-              id="sku"
-              name="sku"
-              [(ngModel)]="form.product"
-              (ngModelChange)="error.set('')"
-              placeholder="Ex.: CAF-001 ou Café torrado"
-              autocomplete="off"
-              required
-              #productField="ngModel"
-            />
+            <label for="sku">Produto, SKU ou código lido</label>
+            <div class="product-scan-actions">
+              <input
+                id="sku"
+                name="sku"
+                [(ngModel)]="form.product"
+                (ngModelChange)="error.set('')"
+                (keydown)="resolveProductCodeFromKeyboard($event)"
+                placeholder="Digite ou leia um código e pressione Enter"
+                autocomplete="off"
+                autofocus
+                required
+                #productInput
+                #productField="ngModel"
+              />
+              <button class="button button-quiet" type="button" (click)="scannerOpen.set(true)">
+                Escanear
+              </button>
+            </div>
             @if (productField.touched && productField.invalid) {
               <small class="field-error">Selecione um produto.</small>
             } @else if (form.product && !selectedProduct()) {
@@ -131,6 +155,7 @@ type MovementMode = 'ENTRY' | 'EXIT' | 'ADJUSTMENT' | 'TRANSFER';
               [step]="selectedProduct()?.unit === 'UNIT' || selectedProduct()?.unit === 'BOX' || selectedProduct()?.unit === 'PACKAGE' ? '1' : 'any'"
               [(ngModel)]="form.quantity"
               required
+              #quantityInput
               #quantityField="ngModel"
             />
             @if (quantityField.touched && quantityField.invalid) {
@@ -185,6 +210,8 @@ type MovementMode = 'ENTRY' | 'EXIT' | 'ADJUSTMENT' | 'TRANSFER';
 
         @if (selectedProduct()) {
           <p class="stock-hint">
+            Saldo total atual:
+            <strong>{{ selectedTotalStock() }} {{ selectedProduct()?.unit }}</strong>.
             Saldo em {{ selectedWarehouse()?.name || 'selecione um depósito' }}:
             <strong>{{ selectedStock() }} {{ selectedProduct()?.unit }}</strong>
           </p>
@@ -200,12 +227,15 @@ type MovementMode = 'ENTRY' | 'EXIT' | 'ADJUSTMENT' | 'TRANSFER';
   styles: `
     .field-error { color: #982f20; }
     .stock-hint { color: #51665a; margin: 1rem 0 0; }
+    .product-scan-actions { align-items: center; display: flex; gap: 0.4rem; }
+    .product-scan-actions input { min-width: 0; }
+    .product-scan-actions .button { flex: 0 0 auto; }
     .autocomplete-results { background: #fff; border: 1px solid #cad7cf; border-radius: 0.5rem; display: grid; max-height: 14rem; overflow: auto; }
     .autocomplete-option { background: #fff; border-radius: 0; color: #294136; padding: 0.65rem; text-align: left; }
     .autocomplete-option:hover { background: #eef5f0; }
   `,
 })
-export class MovementPage implements OnInit {
+export class MovementPage implements AfterViewChecked, OnInit {
   private readonly api = inject(InventoryApiService);
   private readonly auth = inject(AuthService);
 
@@ -215,7 +245,11 @@ export class MovementPage implements OnInit {
   readonly loadingReferences = signal(true);
   readonly error = signal('');
   readonly success = signal('');
+  readonly scannerOpen = signal(false);
 
+  @ViewChild('quantityInput') private quantityInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('productInput') private productInput?: ElementRef<HTMLInputElement>;
+  private initialCodeFocusApplied = false;
   mode: MovementMode = 'ENTRY';
   direction: AdjustmentDirection = 'INCREASE';
   loading = false;
@@ -246,6 +280,13 @@ export class MovementPage implements OnInit {
         this.loadingReferences.set(false);
       },
     });
+  }
+
+  ngAfterViewChecked(): void {
+    if (!this.loadingReferences() && !this.initialCodeFocusApplied) {
+      this.initialCodeFocusApplied = true;
+      this.productInput?.nativeElement.focus();
+    }
   }
 
   activeProducts(): Product[] {
@@ -288,6 +329,59 @@ export class MovementPage implements OnInit {
     return this.balances().find(
       (balance) => balance.sku === product.sku && balance.warehouseId === this.form.warehouseId,
     )?.quantity ?? 0;
+  }
+
+  selectedTotalStock(): number {
+    const product = this.selectedProduct();
+    if (!product) return 0;
+    return this.balances()
+      .filter((balance) => balance.sku === product.sku)
+      .reduce((total, balance) => total + balance.quantity, 0);
+  }
+
+  resolveProductCodeFromKeyboard(event: Event): void {
+    if (!('key' in event) || event.key !== 'Enter') return;
+    event.preventDefault();
+    const target = event.target;
+    if (target instanceof HTMLInputElement) this.form.product = target.value;
+    this.resolveProductCode(this.form.product);
+  }
+
+  resolveProductCode(value: string): void {
+    const code = value.trim();
+    this.form.product = code;
+    if (!code) return;
+
+    this.error.set('');
+    this.api.resolveScannedCode(code).subscribe({
+      next: (result) => {
+        if (!result.product.active) {
+          this.error.set('Produto inativo não pode receber movimentação.');
+          return;
+        }
+        this.form.product = result.product.sku;
+        this.products.update((products) =>
+          products.some((product) => product.id === result.product.id)
+            ? products
+            : [...products, result.product],
+        );
+        this.balances.set(result.stockByWarehouse);
+        this.quantityInput?.nativeElement.focus();
+      },
+      error: (error: unknown) => {
+        this.error.set(error instanceof HttpErrorResponse && error.status === 404
+          ? `Produto não encontrado para o código ${code}`
+          : apiErrorMessage(error));
+        this.productInput?.nativeElement.focus();
+      },
+    });
+  }
+
+  closeScanner(): void {
+    this.scannerOpen.set(false);
+    if (!this.selectedProduct()) {
+      queueMicrotask(() => this.productInput?.nativeElement.focus());
+    }
   }
 
   isAdmin(): boolean {

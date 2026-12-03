@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, Injectable, signal } from '@angular/core';
 import { map, Observable, tap } from 'rxjs';
 import { LoginResponse } from './api.models';
+import { API_BASE } from './api-base';
 
 interface JwtClaims {
   sub?: string;
@@ -9,7 +10,6 @@ interface JwtClaims {
   roles?: string[];
 }
 
-const API_BASE = '/api/v1';
 const TOKEN_KEY = 'estoque.accessToken';
 
 @Injectable({ providedIn: 'root' })

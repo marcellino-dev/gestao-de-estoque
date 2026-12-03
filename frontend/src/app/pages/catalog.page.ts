@@ -1,19 +1,21 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, Observable } from 'rxjs';
+import * as QRCode from 'qrcode';
 import { apiErrorMessage } from '../core/api-error';
 import { Product, Supplier, UnitOfMeasure, Warehouse } from '../core/api.models';
 import {
   InventoryApiService,
   RegisterProductRequest,
 } from '../core/inventory-api.service';
+import { BarcodeScannerComponent } from '../shared/barcode-scanner.component';
 
 type CatalogTab = 'products' | 'warehouses' | 'suppliers';
 
 @Component({
   standalone: true,
   selector: 'app-catalog-page',
-  imports: [FormsModule],
+  imports: [FormsModule, BarcodeScannerComponent],
   template: `
     <section class="page-heading">
       <div>
@@ -43,6 +45,12 @@ type CatalogTab = 'products' | 'warehouses' | 'suppliers';
     </div>
 
     @if (tab() === 'products') {
+      @if (scannerOpen()) {
+        <app-barcode-scanner
+          (codeRead)="productForm.codigoBarras = $event; scannerOpen.set(false)"
+          (closed)="scannerOpen.set(false)"
+        />
+      }
       <section class="card catalog-form">
         <h2>{{ editingProductId() ? 'Editar produto' : 'Novo produto' }}</h2>
         <form (ngSubmit)="saveProduct()">
@@ -72,6 +80,27 @@ type CatalogTab = 'products' | 'warehouses' | 'suppliers';
             <div class="field">
               <label for="productCategory">Categoria</label>
               <input id="productCategory" name="productCategory" [(ngModel)]="productForm.category" required maxlength="120" />
+            </div>
+            <div class="field">
+              <label for="productBarcode">Código de barras (opcional)</label>
+              <div class="product-scan-actions">
+                <input
+                  id="productBarcode"
+                  name="productBarcode"
+                  [(ngModel)]="productForm.codigoBarras"
+                  maxlength="14"
+                  inputmode="numeric"
+                  placeholder="EAN-13, EAN-8 ou UPC-A"
+                />
+                <button class="button button-quiet" type="button" (click)="scannerOpen.set(true)">
+                  Escanear
+                </button>
+              </div>
+              @if (productForm.codigoBarras && barcodeValid() === false) {
+                <small class="field-error">Código inválido. Confira o formato e o dígito verificador.</small>
+              } @else if (productForm.codigoBarras && barcodeValid()) {
+                <small class="field-valid">Código válido.</small>
+              }
             </div>
             <div class="field">
               <label for="productUnit">Unidade de medida</label>
@@ -104,12 +133,13 @@ type CatalogTab = 'products' | 'warehouses' | 'suppliers';
         } @else {
           <div class="table-wrap">
             <table>
-              <thead><tr><th>SKU</th><th>Produto</th><th>Unidade</th><th>Estoque mínimo</th><th>Situação</th><th>Ações</th></tr></thead>
+              <thead><tr><th>SKU</th><th>Produto</th><th>Código de barras</th><th>Unidade</th><th>Estoque mínimo</th><th>Situação</th><th>Ações</th></tr></thead>
               <tbody>
                 @for (product of products(); track product.id) {
                   <tr>
                     <td><strong>{{ product.sku }}</strong></td>
                     <td>{{ product.name }}</td>
+                    <td>{{ product.codigoBarras || '—' }}</td>
                     <td>{{ product.unit }}</td>
                     <td>{{ product.minimumStock }}</td>
                     <td>{{ product.active ? 'Ativo' : 'Inativo' }}</td>
@@ -117,6 +147,9 @@ type CatalogTab = 'products' | 'warehouses' | 'suppliers';
                       <button class="button button-quiet" type="button" (click)="editProduct(product)">Editar</button>
                       <button class="button button-quiet" type="button" (click)="toggleProduct(product)">
                         {{ product.active ? 'Inativar' : 'Ativar' }}
+                      </button>
+                      <button class="button button-quiet" type="button" (click)="generateLabel(product)">
+                        Gerar etiqueta
                       </button>
                     </td>
                   </tr>
@@ -126,6 +159,17 @@ type CatalogTab = 'products' | 'warehouses' | 'suppliers';
           </div>
         }
       </section>
+      @if (labelProduct()) {
+        <section class="print-label" aria-label="Prévia da etiqueta QR">
+          <div>
+            <strong>{{ labelProduct()?.name }}</strong>
+            <span>{{ labelProduct()?.sku }}</span>
+          </div>
+          <img [src]="labelQrCode()" alt="QR Code com o SKU do produto" />
+          <button class="button button-primary no-print" type="button" (click)="printLabel()">Imprimir etiqueta</button>
+          <button class="button button-quiet no-print" type="button" (click)="labelProduct.set(null)">Fechar</button>
+        </section>
+      }
     }
 
     @if (tab() === 'warehouses') {
@@ -216,6 +260,9 @@ type CatalogTab = 'products' | 'warehouses' | 'suppliers';
     .catalog-form, .catalog-list { margin-top: 1rem; }
     .catalog-form h2, .catalog-list h2 { font-size: 1.1rem; margin: 0 0 1rem; }
     .field-error { color: #982f20; }
+    .field-valid { color: #176345; }
+    .product-scan-actions { align-items: center; display: flex; gap: 0.4rem; }
+    .product-scan-actions input { min-width: 0; }
     .row-actions { display: flex; gap: 0.25rem; }
     @media (max-width: 600px) { .catalog-tabs { flex-wrap: wrap; } }
   `,
@@ -231,6 +278,9 @@ export class CatalogPage implements OnInit {
   readonly success = signal('');
   readonly saving = signal(false);
   readonly editingProductId = signal<string | null>(null);
+  readonly scannerOpen = signal(false);
+  readonly labelProduct = signal<Product | null>(null);
+  readonly labelQrCode = signal('');
 
   readonly units: { value: UnitOfMeasure; label: string }[] = [
     { value: 'UNIT', label: 'Unidade' },
@@ -244,7 +294,14 @@ export class CatalogPage implements OnInit {
     { value: 'CENTIMETER', label: 'Centímetro (cm)' },
   ];
 
-  productForm = { sku: '', name: '', category: '', unit: 'UNIT' as UnitOfMeasure, minimumStock: '0' };
+  productForm = {
+    sku: '',
+    codigoBarras: '',
+    name: '',
+    category: '',
+    unit: 'UNIT' as UnitOfMeasure,
+    minimumStock: '0',
+  };
   warehouseForm = { code: '', name: '', location: '' };
   supplierForm = { name: '', cnpj: '' };
 
@@ -272,6 +329,7 @@ export class CatalogPage implements OnInit {
     this.performSave(
       this.editingProductId()
         ? this.api.updateProduct(this.editingProductId()!, {
+            codigoBarras: this.productForm.codigoBarras.trim() || null,
             name: this.productForm.name.trim(),
             category: this.productForm.category.trim(),
             minimumStock: Number(this.productForm.minimumStock),
@@ -286,6 +344,7 @@ export class CatalogPage implements OnInit {
     this.editingProductId.set(product.id);
     this.productForm = {
       sku: product.sku,
+      codigoBarras: product.codigoBarras ?? '',
       name: product.name,
       category: product.category,
       unit: product.unit,
@@ -329,12 +388,45 @@ export class CatalogPage implements OnInit {
 
   resetProductForm(): void {
     this.editingProductId.set(null);
-    this.productForm = { sku: '', name: '', category: '', unit: 'UNIT', minimumStock: '0' };
+    this.productForm = {
+      sku: '',
+      codigoBarras: '',
+      name: '',
+      category: '',
+      unit: 'UNIT',
+      minimumStock: '0',
+    };
+  }
+
+  barcodeValid(): boolean {
+    const code = this.productForm.codigoBarras.trim();
+    if (!/^\d+$/.test(code) || ![8, 12, 13].includes(code.length)) return false;
+    const digits = [...code].map(Number);
+    const checkDigit = digits.pop();
+    const sum = digits.reduce((total, digit, index) => {
+      const weight = (digits.length - index) % 2 === 1 ? 3 : 1;
+      return total + digit * weight;
+    }, 0);
+    return checkDigit === (10 - (sum % 10)) % 10;
+  }
+
+  generateLabel(product: Product): void {
+    this.error.set('');
+    this.labelProduct.set(product);
+    this.labelQrCode.set('');
+    void QRCode.toDataURL(product.sku, { errorCorrectionLevel: 'M', margin: 1, width: 240 })
+      .then((dataUrl) => this.labelQrCode.set(dataUrl))
+      .catch(() => this.error.set('Não foi possível gerar a etiqueta QR deste produto.'));
+  }
+
+  printLabel(): void {
+    window.print();
   }
 
   private productRequest(): RegisterProductRequest {
     return {
       sku: this.productForm.sku.trim(),
+      codigoBarras: this.productForm.codigoBarras.trim() || null,
       name: this.productForm.name.trim(),
       category: this.productForm.category.trim(),
       unit: this.productForm.unit,
