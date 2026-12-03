@@ -99,6 +99,8 @@ public class SecurityConfiguration {
                         .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/products/**")
                         .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/products/scan")
+                        .hasAnyRole("ADMIN", "OPERADOR")
                         .requestMatchers(HttpMethod.POST, "/api/v1/suppliers", "/api/v1/warehouses")
                         .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/stock-movements/adjustments")

@@ -33,6 +33,9 @@ public class ProductEntity {
     @Column(nullable = false)
     private boolean active;
 
+    @Column(name = "codigo_barras", length = 14)
+    private String codigoBarras;
+
     protected ProductEntity() {
     }
 
@@ -43,7 +46,8 @@ public class ProductEntity {
             String category,
             String unit,
             BigDecimal minimumStock,
-            boolean active) {
+            boolean active,
+            String codigoBarras) {
         this.id = id;
         this.sku = sku;
         this.name = name;
@@ -51,6 +55,7 @@ public class ProductEntity {
         this.unit = unit;
         this.minimumStock = minimumStock;
         this.active = active;
+        this.codigoBarras = codigoBarras;
     }
 
     public UUID getId() {
@@ -79,5 +84,9 @@ public class ProductEntity {
 
     public boolean isActive() {
         return active;
+    }
+
+    public String getCodigoBarras() {
+        return codigoBarras;
     }
 }

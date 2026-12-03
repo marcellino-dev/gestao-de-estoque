@@ -113,6 +113,17 @@ class SecurityApiIntegrationTest {
     }
 
     @Test
+    void deveRetornar403ParaPapelSemPermissaoDeScanner() throws Exception {
+        String token = tokenWithRole("AUDITOR");
+
+        mockMvc.perform(get("/api/v1/products/scan")
+                        .param("codigo", "SKU-1")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Acesso negado"));
+    }
+
+    @Test
     void devePermitirCadastroAoAdministrador() throws Exception {
         String token = login("admin", "admin-password").accessToken();
 
@@ -185,5 +196,19 @@ class SecurityApiIntegrationTest {
                 .getResponse()
                 .getContentAsString();
         return objectMapper.readValue(response, TokenResponse.class);
+    }
+
+    private String tokenWithRole(String role) {
+        Instant issuedAt = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer("estoque-api")
+                .issuedAt(issuedAt)
+                .expiresAt(issuedAt.plusSeconds(300))
+                .subject("test-user")
+                .claim("roles", List.of(role))
+                .build();
+        return jwtEncoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).build(),
+                claims)).getTokenValue();
     }
 }

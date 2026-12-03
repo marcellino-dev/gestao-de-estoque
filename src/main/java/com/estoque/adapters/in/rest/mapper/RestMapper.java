@@ -30,7 +30,8 @@ public final class RestMapper {
                 product.category(),
                 product.unit(),
                 product.minimumStock().value(),
-                product.active());
+                product.active(),
+                product.codigoBarras() == null ? null : product.codigoBarras().value());
     }
 
     public static SupplierResponse toResponse(Supplier supplier) {

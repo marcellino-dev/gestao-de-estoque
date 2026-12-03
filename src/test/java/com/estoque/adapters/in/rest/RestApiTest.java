@@ -16,18 +16,24 @@ import com.estoque.application.port.in.RegisterStockEntryUseCase;
 import com.estoque.application.port.in.RegisterStockExitUseCase;
 import com.estoque.application.port.in.RegisterSupplierUseCase;
 import com.estoque.application.port.in.RegisterWarehouseUseCase;
+import com.estoque.application.port.in.ResolverProdutoPorCodigoLidoUseCase;
+import com.estoque.application.port.in.CodigoBarrasDuplicadoException;
 import com.estoque.application.port.in.ResourceConflictException;
 import com.estoque.application.port.in.ResourceNotFoundException;
+import com.estoque.application.port.in.ProdutoNaoEncontradoException;
 import com.estoque.application.port.in.TransferStockUseCase;
 import com.estoque.application.port.in.UpdateProductUseCase;
 import com.estoque.application.port.out.PageResult;
 import com.estoque.domain.exception.InsufficientStockException;
 import com.estoque.domain.model.Money;
+import com.estoque.domain.model.CodigoBarras;
+import com.estoque.domain.model.CodigoLido;
 import com.estoque.domain.model.Cnpj;
 import com.estoque.domain.model.Product;
 import com.estoque.domain.model.Quantity;
 import com.estoque.domain.model.Sku;
 import com.estoque.domain.model.StockMovement;
+import com.estoque.domain.model.StockBalance;
 import com.estoque.domain.model.UnitOfMeasure;
 import com.estoque.domain.model.Supplier;
 import com.estoque.domain.model.Warehouse;
@@ -50,6 +56,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -129,6 +136,9 @@ class RestApiTest {
     @MockitoBean
     private GetInventoryValueUseCase getInventoryValue;
 
+    @MockitoBean
+    private ResolverProdutoPorCodigoLidoUseCase resolverProdutoPorCodigoLido;
+
     @Test
     void deveCadastrarProdutoEDecodificarDtoSemExporDominio() throws Exception {
         Product product = Product.create(
@@ -136,7 +146,8 @@ class RestApiTest {
                 "Café",
                 "Mercearia",
                 UnitOfMeasure.PACKAGE,
-                Quantity.of("5"));
+                Quantity.of("5"),
+                new CodigoBarras("4006381333931"));
         when(registerProduct.execute(any())).thenReturn(product);
 
         mockMvc.perform(post("/api/v1/products")
@@ -147,14 +158,55 @@ class RestApiTest {
                                   "name": "Café",
                                   "category": "Mercearia",
                                   "unit": "PACKAGE",
-                                  "minimumStock": 5
+                                  "minimumStock": 5,
+                                  "codigoBarras": "4006381333931"
                                 }
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(product.id().toString()))
                 .andExpect(jsonPath("$.sku").value("SKU-1"))
+                .andExpect(jsonPath("$.codigoBarras").value("4006381333931"))
                 .andExpect(jsonPath("$.minimumStock").value(5))
                 .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    void deveRejeitarCodigoDeBarrasInvalidoNoCadastroComCodigoEstavel() throws Exception {
+        mockMvc.perform(post("/api/v1/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "sku": "SKU-INVALID",
+                                  "name": "Produto",
+                                  "category": "Categoria",
+                                  "unit": "UNIT",
+                                  "minimumStock": 0,
+                                  "codigoBarras": "4006381333932"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CODIGO_BARRAS_INVALIDO"));
+    }
+
+    @Test
+    void deveRejeitarCodigoDeBarrasDuplicadoComConflict() throws Exception {
+        when(registerProduct.execute(any()))
+                .thenThrow(new CodigoBarrasDuplicadoException("4006381333931"));
+
+        mockMvc.perform(post("/api/v1/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "sku": "SKU-DUPLICADO",
+                                  "name": "Produto",
+                                  "category": "Categoria",
+                                  "unit": "UNIT",
+                                  "minimumStock": 0,
+                                  "codigoBarras": "4006381333931"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CODIGO_BARRAS_DUPLICADO"));
     }
 
     @Test
@@ -167,6 +219,55 @@ class RestApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].sku").value("SKU-1"))
                 .andExpect(jsonPath("$[0].name").value("Café"));
+    }
+
+    @Test
+    void deveResolverProdutoEscaneadoEManterCaracteresEspeciaisDoQrCode() throws Exception {
+        String scannedCode = "SKU/01?x=1&y=%2F";
+        Product product = Product.create(
+                new Sku("SKU-01"),
+                "Café",
+                "Mercearia",
+                UnitOfMeasure.PACKAGE,
+                Quantity.of("2"),
+                new CodigoBarras("4006381333931"));
+        StockBalance balance = new StockBalance(
+                product.sku(),
+                UUID.randomUUID(),
+                Quantity.of("4"),
+                Money.of("2.50"));
+        when(resolverProdutoPorCodigoLido.execute(any()))
+                .thenAnswer(invocation -> {
+                    var query = invocation.<ResolverProdutoPorCodigoLidoUseCase.Query>getArgument(0);
+                    assertEquals(scannedCode, query.codigoLido());
+                    new CodigoLido(query.codigoLido());
+                    return new ResolverProdutoPorCodigoLidoUseCase.Result(
+                            product, Quantity.of("4"), List.of(balance));
+                });
+
+        mockMvc.perform(get("/api/v1/products/scan").param("codigo", scannedCode))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.product.sku").value("SKU-01"))
+                .andExpect(jsonPath("$.product.codigoBarras").value("4006381333931"))
+                .andExpect(jsonPath("$.totalStock").value(4))
+                .andExpect(jsonPath("$.stockByWarehouse[0].quantity").value(4));
+    }
+
+    @Test
+    void deveRetornarProblemDetailParaCodigoLidoInvalidoOuProdutoNaoEncontrado() throws Exception {
+        when(resolverProdutoPorCodigoLido.execute(any()))
+                .thenAnswer(invocation -> {
+                    var query = invocation.<ResolverProdutoPorCodigoLidoUseCase.Query>getArgument(0);
+                    new CodigoLido(query.codigoLido());
+                    throw new ProdutoNaoEncontradoException(query.codigoLido());
+                });
+
+        mockMvc.perform(get("/api/v1/products/scan").param("codigo", "NAO-EXISTE"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PRODUTO_NAO_ENCONTRADO"));
+        mockMvc.perform(get("/api/v1/products/scan").param("codigo", "X".repeat(65)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CODIGO_BARRAS_INVALIDO"));
     }
 
     @Test

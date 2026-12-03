@@ -16,6 +16,7 @@ import com.estoque.application.port.in.RegisterStockEntryUseCase;
 import com.estoque.application.port.in.RegisterStockExitUseCase;
 import com.estoque.application.port.in.RegisterSupplierUseCase;
 import com.estoque.application.port.in.RegisterWarehouseUseCase;
+import com.estoque.application.port.in.ResolverProdutoPorCodigoLidoUseCase;
 import com.estoque.application.port.in.TransferStockUseCase;
 import com.estoque.application.port.in.UpdateProductUseCase;
 import com.estoque.application.port.out.ClockPort;
@@ -41,6 +42,7 @@ import com.estoque.application.usecase.RegisterStockEntryService;
 import com.estoque.application.usecase.RegisterStockExitService;
 import com.estoque.application.usecase.RegisterSupplierService;
 import com.estoque.application.usecase.RegisterWarehouseService;
+import com.estoque.application.usecase.ResolverProdutoPorCodigoLidoService;
 import com.estoque.application.usecase.RetryingStockExitUseCase;
 import com.estoque.application.usecase.TransferStockService;
 import com.estoque.application.usecase.UpdateProductService;
@@ -153,6 +155,13 @@ public class UseCaseConfiguration {
     @Bean
     ListProductsUseCase listProductsUseCase(ProductRepository products) {
         return new ListProductsService(products);
+    }
+
+    @Bean
+    ResolverProdutoPorCodigoLidoUseCase resolverProdutoPorCodigoLidoUseCase(
+            ProductRepository products,
+            StockBalanceRepository balances) {
+        return new ResolverProdutoPorCodigoLidoService(products, balances);
     }
 
     @Bean

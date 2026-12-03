@@ -11,6 +11,8 @@ public interface StockBalanceRepository {
 
     Optional<StockBalance> findBySkuAndWarehouse(Sku sku, UUID warehouseId);
 
+    List<StockBalance> findAllBySku(Sku sku);
+
     List<StockBalance> findAll();
 
     StockBalance save(StockBalance balance);

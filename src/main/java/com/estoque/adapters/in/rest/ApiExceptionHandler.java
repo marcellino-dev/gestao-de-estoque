@@ -2,6 +2,9 @@ package com.estoque.adapters.in.rest;
 
 import com.estoque.application.port.in.ResourceConflictException;
 import com.estoque.application.port.in.ResourceNotFoundException;
+import com.estoque.application.port.in.CodigoBarrasDuplicadoException;
+import com.estoque.application.port.in.ProdutoNaoEncontradoException;
+import com.estoque.domain.exception.CodigoBarrasInvalidoException;
 import com.estoque.domain.exception.DomainRuleViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -24,6 +27,33 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     ProblemDetail handleNotFound(ResourceNotFoundException exception) {
         return problem(HttpStatus.NOT_FOUND, "Recurso não encontrado", exception.getMessage());
+    }
+
+    @ExceptionHandler(ProdutoNaoEncontradoException.class)
+    ProblemDetail handleProductNotFound(ProdutoNaoEncontradoException exception) {
+        return problem(
+                HttpStatus.NOT_FOUND,
+                "Produto não encontrado",
+                exception.getMessage(),
+                "PRODUTO_NAO_ENCONTRADO");
+    }
+
+    @ExceptionHandler(CodigoBarrasDuplicadoException.class)
+    ProblemDetail handleDuplicateBarcode(CodigoBarrasDuplicadoException exception) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "Código de barras duplicado",
+                exception.getMessage(),
+                "CODIGO_BARRAS_DUPLICADO");
+    }
+
+    @ExceptionHandler(CodigoBarrasInvalidoException.class)
+    ProblemDetail handleInvalidBarcode(CodigoBarrasInvalidoException exception) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "Código de barras inválido",
+                exception.getMessage(),
+                "CODIGO_BARRAS_INVALIDO");
     }
 
     @ExceptionHandler({ResourceConflictException.class, DataIntegrityViolationException.class})
@@ -69,10 +99,14 @@ public class ApiExceptionHandler {
     }
 
     private ProblemDetail problem(HttpStatus status, String title, String detail) {
+        return problem(status, title, detail, status.name());
+    }
+
+    private ProblemDetail problem(HttpStatus status, String title, String detail, String code) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(title);
         problem.setType(URI.create("https://api.estoque.local/problems/" + status.value()));
-        problem.setProperty("code", status.name());
+        problem.setProperty("code", code);
         return problem;
     }
 }

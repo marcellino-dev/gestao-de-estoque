@@ -1,6 +1,7 @@
 package com.estoque.application.usecase;
 
 import com.estoque.application.port.in.ResourceNotFoundException;
+import com.estoque.application.port.in.CodigoBarrasDuplicadoException;
 import com.estoque.application.port.in.UpdateProductUseCase;
 import com.estoque.application.port.out.ProductRepository;
 import com.estoque.domain.model.Product;
@@ -21,11 +22,19 @@ public class UpdateProductService implements UpdateProductUseCase {
         Product current = productRepository.findById(command.productId())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Produto", String.valueOf(command.productId())));
+        if (command.codigoBarras() != null) {
+            productRepository.findByCodigoBarras(command.codigoBarras())
+                    .filter(existing -> !existing.id().equals(current.id()))
+                    .ifPresent(existing -> {
+                        throw new CodigoBarrasDuplicadoException(command.codigoBarras().value());
+                    });
+        }
 
         Product updated = current.updateDetails(
                 command.name(),
                 command.category(),
-                command.minimumStock());
+                command.minimumStock(),
+                command.codigoBarras());
         return productRepository.save(updated);
     }
 }

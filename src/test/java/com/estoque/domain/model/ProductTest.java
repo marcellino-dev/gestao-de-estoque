@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -43,6 +44,19 @@ class ProductTest {
                 "Categoria",
                 UnitOfMeasure.BOX,
                 Quantity.of("1.5")));
+    }
+
+    @Test
+    void deveDefinirERemoverCodigoDeBarrasSemAlterarProdutoOriginal() {
+        Product product = product();
+        CodigoBarras barcode = new CodigoBarras("4006381333931");
+
+        Product withBarcode = product.definirCodigoBarras(barcode);
+        Product withoutBarcode = withBarcode.removerCodigoBarras();
+
+        assertNull(product.codigoBarras());
+        assertEquals(barcode, withBarcode.codigoBarras());
+        assertNull(withoutBarcode.codigoBarras());
     }
 
     private Product product() {

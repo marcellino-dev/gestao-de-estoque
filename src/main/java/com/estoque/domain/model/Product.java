@@ -10,7 +10,19 @@ public record Product(
         String category,
         UnitOfMeasure unit,
         Quantity minimumStock,
-        boolean active) {
+        boolean active,
+        CodigoBarras codigoBarras) {
+
+    public Product(
+            UUID id,
+            Sku sku,
+            String name,
+            String category,
+            UnitOfMeasure unit,
+            Quantity minimumStock,
+            boolean active) {
+        this(id, sku, name, category, unit, minimumStock, active, null);
+    }
 
     public Product {
         Objects.requireNonNull(id, "Identificador do produto não pode ser nulo");
@@ -28,22 +40,50 @@ public record Product(
             String category,
             UnitOfMeasure unit,
             Quantity minimumStock) {
-        return new Product(UUID.randomUUID(), sku, name, category, unit, minimumStock, true);
+        return create(sku, name, category, unit, minimumStock, null);
+    }
+
+    public static Product create(
+            Sku sku,
+            String name,
+            String category,
+            UnitOfMeasure unit,
+            Quantity minimumStock,
+            CodigoBarras codigoBarras) {
+        return new Product(
+                UUID.randomUUID(), sku, name, category, unit, minimumStock, true, codigoBarras);
     }
 
     public Product deactivate() {
-        return new Product(id, sku, name, category, unit, minimumStock, false);
+        return new Product(id, sku, name, category, unit, minimumStock, false, codigoBarras);
     }
 
     public Product activate() {
-        return new Product(id, sku, name, category, unit, minimumStock, true);
+        return new Product(id, sku, name, category, unit, minimumStock, true, codigoBarras);
     }
 
     public Product updateDetails(
             String newName,
             String newCategory,
             Quantity newMinimumStock) {
-        return new Product(id, sku, newName, newCategory, unit, newMinimumStock, active);
+        return updateDetails(newName, newCategory, newMinimumStock, codigoBarras);
+    }
+
+    public Product updateDetails(
+            String newName,
+            String newCategory,
+            Quantity newMinimumStock,
+            CodigoBarras newCodigoBarras) {
+        return new Product(id, sku, newName, newCategory, unit, newMinimumStock, active, newCodigoBarras);
+    }
+
+    public Product definirCodigoBarras(CodigoBarras newCodigoBarras) {
+        return new Product(id, sku, name, category, unit, minimumStock, active,
+                Objects.requireNonNull(newCodigoBarras, "Código de barras não pode ser nulo"));
+    }
+
+    public Product removerCodigoBarras() {
+        return new Product(id, sku, name, category, unit, minimumStock, active, null);
     }
 
     public boolean isBelowMinimum(Quantity availableQuantity) {

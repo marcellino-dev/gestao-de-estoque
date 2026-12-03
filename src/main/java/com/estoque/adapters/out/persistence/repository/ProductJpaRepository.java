@@ -9,4 +9,6 @@ import java.util.UUID;
 public interface ProductJpaRepository extends JpaRepository<ProductEntity, UUID> {
 
     Optional<ProductEntity> findBySku(String sku);
+
+    Optional<ProductEntity> findByCodigoBarras(String codigoBarras);
 }

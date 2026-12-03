@@ -52,6 +52,12 @@ public class StockBalancePersistenceAdapter implements StockBalanceRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<StockBalance> findAllBySku(Sku sku) {
+        return repository.findAllByProduct_Sku(sku.value()).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
     @Transactional
     public StockBalance save(StockBalance balance) {
         ProductEntity product = productRepository.findBySku(balance.sku().value())

@@ -1,6 +1,7 @@
 package com.estoque.application.usecase;
 
 import com.estoque.application.port.in.RegisterProductUseCase;
+import com.estoque.application.port.in.CodigoBarrasDuplicadoException;
 import com.estoque.application.port.in.ResourceConflictException;
 import com.estoque.application.port.in.ResourceNotFoundException;
 import com.estoque.application.port.in.UpdateProductUseCase;
@@ -8,6 +9,7 @@ import com.estoque.application.port.out.ProductRepository;
 import com.estoque.application.port.out.SupplierRepository;
 import com.estoque.application.port.out.WarehouseRepository;
 import com.estoque.domain.model.Product;
+import com.estoque.domain.model.CodigoBarras;
 import com.estoque.domain.model.Cnpj;
 import com.estoque.domain.model.Quantity;
 import com.estoque.domain.model.Sku;
@@ -55,6 +57,25 @@ class ProductUseCaseTest {
     }
 
     @Test
+    void deveRejeitarCodigoDeBarrasQueJaPertenceAOutroProduto() {
+        RegisterProductService service = new RegisterProductService(productRepository);
+        CodigoBarras barcode = new CodigoBarras("4006381333931");
+        RegisterProductUseCase.Command command = new RegisterProductUseCase.Command(
+                new Sku("ITEM-2"),
+                "Outro item",
+                "Categoria",
+                UnitOfMeasure.UNIT,
+                Quantity.of("2"),
+                barcode);
+        when(productRepository.findBySku(command.sku())).thenReturn(Optional.empty());
+        when(productRepository.findByCodigoBarras(barcode))
+                .thenReturn(Optional.of(product().definirCodigoBarras(barcode)));
+
+        assertThrows(CodigoBarrasDuplicadoException.class, () -> service.execute(command));
+        verify(productRepository, never()).save(any(Product.class));
+    }
+
+    @Test
     void deveRetornarErroAoAtualizarProdutoInexistente() {
         UpdateProductService service = new UpdateProductService(productRepository);
         UUID id = UUID.randomUUID();
@@ -81,6 +102,25 @@ class ProductUseCaseTest {
         assertEquals(current.sku(), updated.sku());
         assertEquals(current.unit(), updated.unit());
         assertEquals("Novo nome", updated.name());
+    }
+
+    @Test
+    void devePermitirManterCodigoDeBarrasDoMesmoProdutoNaEdicao() {
+        CodigoBarras barcode = new CodigoBarras("4006381333931");
+        Product current = product().definirCodigoBarras(barcode);
+        UpdateProductService service = new UpdateProductService(productRepository);
+        when(productRepository.findById(current.id())).thenReturn(Optional.of(current));
+        when(productRepository.findByCodigoBarras(barcode)).thenReturn(Optional.of(current));
+        when(productRepository.save(any(Product.class))).thenAnswer(i -> i.getArgument(0));
+
+        Product updated = service.execute(new UpdateProductUseCase.Command(
+                current.id(),
+                "Nome atualizado",
+                current.category(),
+                current.minimumStock(),
+                barcode));
+
+        assertEquals(barcode, updated.codigoBarras());
     }
 
     @Test

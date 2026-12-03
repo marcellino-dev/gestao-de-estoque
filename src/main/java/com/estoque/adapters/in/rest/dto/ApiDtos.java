@@ -25,13 +25,26 @@ public final class ApiDtos {
             @NotBlank @Size(max = 160) String name,
             @NotBlank @Size(max = 120) String category,
             @NotNull UnitOfMeasure unit,
-            @NotNull @DecimalMin("0.0") @Digits(integer = 15, fraction = 4) BigDecimal minimumStock) {
+            @NotNull @DecimalMin("0.0") @Digits(integer = 15, fraction = 4) BigDecimal minimumStock,
+            String codigoBarras) {
+        public RegisterProductRequest(
+                String sku,
+                String name,
+                String category,
+                UnitOfMeasure unit,
+                BigDecimal minimumStock) {
+            this(sku, name, category, unit, minimumStock, null);
+        }
     }
 
     public record UpdateProductRequest(
             @NotBlank @Size(max = 160) String name,
             @NotBlank @Size(max = 120) String category,
-            @NotNull @DecimalMin("0.0") @Digits(integer = 15, fraction = 4) BigDecimal minimumStock) {
+            @NotNull @DecimalMin("0.0") @Digits(integer = 15, fraction = 4) BigDecimal minimumStock,
+            String codigoBarras) {
+        public UpdateProductRequest(String name, String category, BigDecimal minimumStock) {
+            this(name, category, minimumStock, null);
+        }
     }
 
     public record RegisterSupplierRequest(
@@ -91,7 +104,8 @@ public final class ApiDtos {
             String category,
             UnitOfMeasure unit,
             BigDecimal minimumStock,
-            boolean active) {
+            boolean active,
+            String codigoBarras) {
     }
 
     public record SupplierResponse(UUID id, String name, String cnpj) {
@@ -142,6 +156,15 @@ public final class ApiDtos {
             UUID warehouseId,
             BigDecimal quantity,
             BigDecimal averageUnitCost) {
+    }
+
+    public record ProductScanResponse(
+            ProductResponse product,
+            BigDecimal totalStock,
+            List<StockBalanceResponse> stockByWarehouse) {
+        public ProductScanResponse {
+            stockByWarehouse = List.copyOf(stockByWarehouse);
+        }
     }
 
     public record InventoryValueResponse(BigDecimal totalValue) {

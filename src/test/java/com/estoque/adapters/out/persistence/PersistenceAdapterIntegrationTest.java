@@ -1,6 +1,7 @@
 package com.estoque.adapters.out.persistence;
 
 import com.estoque.application.port.in.ResourceConflictException;
+import com.estoque.application.port.in.CodigoBarrasDuplicadoException;
 import com.estoque.application.port.out.PageRequest;
 import com.estoque.application.port.out.PageResult;
 import com.estoque.application.port.out.ProductRepository;
@@ -10,6 +11,7 @@ import com.estoque.application.port.out.SupplierRepository;
 import com.estoque.application.port.out.WarehouseRepository;
 import com.estoque.application.port.out.MovementFilter;
 import com.estoque.domain.model.Money;
+import com.estoque.domain.model.CodigoBarras;
 import com.estoque.domain.model.Cnpj;
 import com.estoque.domain.model.Product;
 import com.estoque.domain.model.Quantity;
@@ -92,8 +94,8 @@ class PersistenceAdapterIntegrationTest {
     void deveExecutarMigrationLimpaEValidarSchema() {
         flyway.validate();
 
-        assertEquals(3, flyway.info().applied().length);
-        assertEquals("3", flyway.info().current().getVersion().getVersion());
+        assertEquals(4, flyway.info().applied().length);
+        assertEquals("4", flyway.info().current().getVersion().getVersion());
     }
 
     @Test
@@ -231,13 +233,43 @@ class PersistenceAdapterIntegrationTest {
         Product product = product("UNIQUE-1");
         productRepository.save(product);
 
-        assertThrows(ConstraintViolationException.class, () -> {
+        assertThrows(DataIntegrityViolationException.class, () -> {
             productRepository.save(Product.create(
                     product.sku(),
                     "Duplicado",
                     "Categoria",
                     UnitOfMeasure.UNIT,
                     Quantity.zero()));
+            entityManager.flush();
+        });
+    }
+
+    @Test
+    @Transactional
+    void devePersistirEBuscarProdutoPorCodigoDeBarras() {
+        Product product = productWithBarcode("BARCODE-1", "4006381333931");
+
+        productRepository.save(product);
+
+        assertEquals(
+                product,
+                productRepository.findByCodigoBarras(new CodigoBarras("4006381333931"))
+                        .orElseThrow());
+    }
+
+    @Test
+    @Transactional
+    void deveImpedirCodigoDeBarrasDuplicadoEManterNulosSemConflito() {
+        productRepository.save(productWithBarcode("BARCODE-1", "4006381333931"));
+        productRepository.save(product("NULL-1"));
+        productRepository.save(product("NULL-2"));
+        entityManager.flush();
+
+        assertEquals(2, jdbcTemplate.queryForObject(
+                "select count(*) from products where codigo_barras is null",
+                Integer.class));
+        assertThrows(CodigoBarrasDuplicadoException.class, () -> {
+            productRepository.save(productWithBarcode("BARCODE-2", "4006381333931"));
             entityManager.flush();
         });
     }
@@ -338,6 +370,11 @@ class PersistenceAdapterIntegrationTest {
                 "Categoria",
                 UnitOfMeasure.UNIT,
                 Quantity.of("2"));
+    }
+
+    private Product productWithBarcode(String sku, String codigoBarras) {
+        Product product = product(sku);
+        return product.definirCodigoBarras(new CodigoBarras(codigoBarras));
     }
 
     private Warehouse warehouse(String name) {

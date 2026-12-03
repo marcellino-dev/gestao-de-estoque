@@ -1,6 +1,7 @@
 package com.estoque.adapters.out.persistence.mapper;
 
 import com.estoque.adapters.out.persistence.entity.ProductEntity;
+import com.estoque.domain.model.CodigoBarras;
 import com.estoque.domain.model.Product;
 import com.estoque.domain.model.Quantity;
 import com.estoque.domain.model.Sku;
@@ -18,7 +19,9 @@ public class ProductMapper {
                 entity.getCategory(),
                 UnitOfMeasure.valueOf(entity.getUnit()),
                 new Quantity(entity.getMinimumStock()),
-                entity.isActive());
+                entity.isActive(),
+                entity.getCodigoBarras() == null
+                        ? null : new CodigoBarras(entity.getCodigoBarras()));
     }
 
     public ProductEntity toEntity(Product product) {
@@ -29,6 +32,7 @@ public class ProductMapper {
                 product.category(),
                 product.unit().name(),
                 product.minimumStock().value(),
-                product.active());
+                product.active(),
+                product.codigoBarras() == null ? null : product.codigoBarras().value());
     }
 }
